@@ -1,0 +1,96 @@
+.ly-settings-panel {
+  display: grid;
+  min-width: 0;
+  gap: 24px;
+  max-width: 1040px;
+}
+.ly-settings-form,
+.ly-settings-form .ly-field,
+.ly-settings-test .ly-field {
+  display: grid;
+  min-width: 0;
+  gap: 9px;
+}
+.ly-settings-form {
+  gap: 20px;
+}
+.ly-settings-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+.ly-setting-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  min-width: 0;
+}
+.ly-settings-form label,
+.ly-settings-test label,
+.ly-settings-scenes legend {
+  color: var(--ly-text-primary);
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.ly-settings-form .el-input-number {
+  width: 100%;
+  max-width: 240px;
+}
+.ly-settings-form .ly-confirm-strip .el-checkbox,
+.ly-settings-scenes .el-checkbox,
+.ly-settings-form .ly-field > .el-checkbox {
+  height: auto;
+  margin: 0;
+}
+.ly-settings-panel .el-checkbox__label {
+  white-space: normal;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.ly-settings-form small,
+.ly-settings-hint {
+  color: var(--ly-text-muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+.ly-settings-scenes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin: 0;
+  padding: 12px 0 0;
+  border: 0;
+}
+.ly-settings-scenes legend {
+  margin-bottom: 4px;
+}
+.ly-settings-save {
+  justify-self: start;
+  margin: 0;
+}
+.ly-settings-test {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+.ly-settings-test > .ly-field {
+  flex: 1;
+}
+.ly-settings-test > .el-button {
+  flex-shrink: 0;
+  margin: 0;
+}
+@media (max-width: 600px) {
+  .ly-settings-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ly-settings-test {
+    flex-wrap: wrap;
+  }
+  .ly-settings-test > .ly-field {
+    flex-basis: 100%;
+  }
+}

@@ -1,0 +1,525 @@
+/* Shared layout controls. */
+.ly-skip-link {
+  position: fixed;
+  top: 8px;
+  left: 16px;
+  z-index: var(--ly-z-modal);
+  transform: translateY(-160%);
+  border-radius: var(--ly-radius-sm);
+  padding: 10px 16px;
+  background: var(--ly-cta-bg);
+  color: var(--ly-cta-text);
+}
+.ly-skip-link:focus {
+  transform: translateY(0);
+}
+.ly-brand-link {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  color: var(--ly-text-primary);
+  font-size: 17px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.ly-toolbar-actions,
+.ly-preferences {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+}
+.ly-preferences {
+  gap: 4px;
+}
+.ly-preferences .ly-dropdown-trigger,
+.ly-logout-button {
+  --el-button-bg-color: transparent;
+  --el-button-text-color: var(--ly-text-secondary);
+  --el-button-border-color: transparent;
+  --el-button-hover-bg-color: var(--ly-bg-hover);
+  --el-button-hover-text-color: var(--ly-text-primary);
+  --el-button-hover-border-color: var(--ly-border-subtle);
+  height: 36px;
+  margin-left: 0;
+  padding-inline: 10px;
+  font-size: 12px;
+}
+.ly-logout-button > span {
+  gap: 8px;
+}
+.ly-logout-button.is-icon-only {
+  width: 34px;
+  padding: 0;
+}
+.ly-account-return {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  gap: 8px;
+  border-radius: var(--ly-radius-sm);
+  padding: 8px;
+  color: var(--ly-text-secondary);
+  font-size: 12px;
+}
+.ly-account-return:hover {
+  background: var(--ly-bg-hover);
+  color: var(--ly-text-primary);
+}
+.ly-layout-footer {
+  padding: 20px 24px;
+  color: var(--ly-text-muted);
+  font-size: 11px;
+  text-align: center;
+}
+
+/* Authentication: architectural brand panel and focused form canvas. */
+.ly-auth-layout {
+  display: grid;
+  grid-template-columns: minmax(380px, 44%) minmax(0, 1fr);
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+.ly-auth-brand {
+  position: sticky;
+  top: 0;
+  display: flex;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 600px;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  padding: 40px clamp(32px, 5vw, 72px);
+  background: var(--ly-bg-brand-panel);
+  color: var(--ly-text-on-brand);
+}
+.ly-auth-grid {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.22;
+  pointer-events: none;
+}
+.ly-auth-identity,
+.ly-auth-brand-copy,
+.ly-auth-protocol {
+  position: relative;
+}
+.ly-auth-identity {
+  color: var(--ly-text-on-brand);
+  opacity: 0.65;
+}
+.ly-auth-brand-copy {
+  max-width: 380px;
+  margin-block: auto;
+  padding-block: 24px;
+}
+.ly-auth-brand-copy h2 {
+  margin: 24px 0 16px;
+  font-size: clamp(30px, 3.4vw, 46px);
+  font-weight: 600;
+  line-height: 1.2;
+}
+.ly-auth-brand-copy p {
+  margin-bottom: 16px;
+  font-size: 17px;
+  line-height: 1.7;
+}
+.ly-auth-brand-copy .ly-auth-lead {
+  max-width: 30ch;
+  text-wrap: balance;
+  opacity: 0.6;
+  font-size: 13px;
+}
+.ly-auth-protocol {
+  margin: 0;
+  opacity: 0.55;
+  font-size: 11px;
+}
+.ly-auth-stage {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  background: var(--ly-bg-surface);
+}
+.ly-auth-toolbar {
+  display: flex;
+  min-height: 80px;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+  padding: 20px 32px;
+}
+.ly-auth-mobile-brand {
+  display: none;
+}
+.ly-auth-content {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  place-items: center;
+}
+.ly-auth-form-container {
+  width: 100%;
+  max-width: 420px;
+  padding: 32px 24px;
+}
+
+/* Consent and error pages: a quiet centered surface. */
+.ly-centered-layout {
+  display: flex;
+  min-height: 100vh;
+  min-height: 100dvh;
+  flex-direction: column;
+  background:
+    radial-gradient(ellipse at 100% 0%, var(--ly-accent-soft), transparent 42%),
+    radial-gradient(ellipse at 0% 100%, var(--ly-accent-soft), transparent 40%), var(--ly-bg-canvas);
+}
+.ly-centered-toolbar {
+  display: flex;
+  width: 100%;
+  max-width: 960px;
+  min-height: 80px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 auto;
+  padding: 20px 32px;
+}
+.ly-centered-main {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  place-items: center;
+  padding: 32px 24px 56px;
+}
+.ly-centered-content {
+  width: 100%;
+  max-width: 500px;
+  min-width: 0;
+}
+
+/* Account and admin workspace share one navigation and identity shell. */
+.ly-workspace-layout {
+  display: grid;
+  grid-template-columns: 256px minmax(0, 1fr);
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+.ly-sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  height: 100vh;
+  height: 100dvh;
+  min-width: 0;
+  flex-direction: column;
+  align-self: start;
+  overflow-y: auto;
+  border-right: 1px solid var(--ly-border-subtle);
+  background: var(--ly-bg-sidebar);
+}
+.ly-sidebar-brand {
+  flex: 0 0 auto;
+  padding: 24px 20px;
+}
+.ly-sidebar-brand-copy {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+}
+.ly-sidebar-brand-copy strong {
+  font-size: 17px;
+  font-weight: 650;
+}
+.ly-sidebar-brand-copy small {
+  color: var(--ly-text-muted);
+  font-size: 11px;
+  font-weight: 400;
+}
+.ly-workspace-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px;
+}
+.ly-nav-link {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  border-radius: var(--ly-radius-md);
+  padding: 12px 14px;
+  color: var(--ly-text-secondary);
+  font-size: 13px;
+  line-height: 1.45;
+  transition:
+    color var(--ly-dur-fast) var(--ly-ease),
+    background-color var(--ly-dur-fast) var(--ly-ease);
+}
+.ly-nav-link .el-icon {
+  flex-shrink: 0;
+  font-size: 17px;
+}
+.ly-nav-link:hover {
+  background: var(--ly-bg-hover);
+  color: var(--ly-text-primary);
+}
+.ly-nav-link.is-active {
+  background: var(--ly-accent-soft);
+  color: var(--ly-text-primary);
+  font-weight: 600;
+}
+.ly-nav-link.is-active::before {
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: 0;
+  width: 2px;
+  border-radius: var(--ly-radius-pill);
+  background: var(--ly-accent);
+  content: '';
+}
+.ly-workspace-switch {
+  border-top: 1px solid var(--ly-border-subtle);
+  border-radius: 0 0 var(--ly-radius-md) var(--ly-radius-md);
+  margin-top: 20px;
+  padding-top: 18px;
+}
+.ly-sidebar-user {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--ly-border-subtle);
+  border-radius: var(--ly-radius-md);
+  margin: auto 12px 16px;
+  padding: 10px;
+  background: var(--ly-bg-surface);
+}
+.ly-sidebar-user img {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  border-radius: var(--ly-radius-md);
+}
+.ly-sidebar-user-copy {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 4px;
+}
+.ly-sidebar-user-copy strong,
+.ly-sidebar-user-copy small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ly-sidebar-user-copy strong {
+  font-size: 12px;
+  font-weight: 600;
+}
+.ly-sidebar-user-copy small {
+  color: var(--ly-text-muted);
+  font-size: 10px;
+}
+.ly-workspace-main {
+  min-width: 0;
+}
+.ly-workspace-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: var(--ly-z-sticky);
+  display: flex;
+  height: 56px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  border-bottom: 1px solid var(--ly-border-subtle);
+  padding: 0 32px;
+  background: color-mix(in srgb, var(--ly-bg-canvas) 88%, transparent);
+  backdrop-filter: blur(12px);
+}
+.ly-workspace-mobile-brand {
+  display: none;
+}
+.ly-workspace-toolbar .ly-logout-button {
+  display: none;
+}
+.ly-workspace-breadcrumb {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  color: var(--ly-text-muted);
+  font-size: 12px;
+}
+.ly-workspace-breadcrumb [aria-current] {
+  color: var(--ly-text-secondary);
+}
+.ly-workspace-content {
+  width: 100%;
+  max-width: 1040px;
+  min-width: 0;
+  margin: 0 auto;
+  padding: 28px 32px 48px;
+}
+
+@media (max-width: 1023px) {
+  .ly-auth-layout {
+    display: block;
+  }
+  .ly-auth-brand {
+    display: none;
+  }
+  .ly-auth-stage {
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+  .ly-auth-toolbar {
+    --el-text-color-regular: var(--ly-text-on-brand);
+    min-height: 64px;
+    justify-content: space-between;
+    padding: 12px 24px;
+    background: var(--ly-bg-brand-panel);
+    color: var(--ly-text-on-brand);
+  }
+  .ly-auth-mobile-brand {
+    display: inline-flex;
+    color: var(--ly-text-on-brand);
+  }
+  .ly-auth-toolbar .ly-preferences .ly-dropdown-trigger,
+  .ly-auth-toolbar .ly-account-return {
+    --el-button-text-color: var(--ly-text-on-brand);
+    --el-button-hover-text-color: var(--ly-text-on-brand);
+    --el-button-hover-bg-color: color-mix(in srgb, var(--ly-text-on-brand) 10%, transparent);
+    color: var(--ly-text-on-brand);
+  }
+  .ly-auth-toolbar .ly-account-return:hover {
+    background: color-mix(in srgb, var(--ly-text-on-brand) 10%, transparent);
+  }
+  .ly-auth-content {
+    flex: 0 0 auto;
+    padding-top: 24px;
+  }
+  .ly-auth-stage .ly-layout-footer {
+    margin-top: auto;
+  }
+  .ly-workspace-layout {
+    display: flex;
+    flex-direction: column;
+  }
+  .ly-sidebar,
+  .ly-workspace-main {
+    display: contents;
+  }
+  .ly-sidebar-brand,
+  .ly-sidebar-user,
+  .ly-workspace-breadcrumb {
+    display: none;
+  }
+  .ly-workspace-toolbar {
+    order: 0;
+    flex: 0 0 auto;
+    padding-inline: 24px;
+  }
+  .ly-workspace-mobile-brand {
+    display: inline-flex;
+  }
+  .ly-workspace-toolbar .ly-logout-button {
+    display: inline-flex;
+  }
+  .ly-workspace-nav {
+    order: 1;
+    max-width: 100%;
+    flex: 0 0 auto;
+    flex-direction: row;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-bottom: 1px solid var(--ly-border-subtle);
+    padding: 10px 24px;
+    background: var(--ly-bg-sidebar);
+  }
+  .ly-workspace-nav::-webkit-scrollbar {
+    display: none;
+  }
+  .ly-nav-link {
+    flex: 0 0 auto;
+    padding: 9px 12px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .ly-nav-link.is-active::before {
+    display: none;
+  }
+  .ly-workspace-switch {
+    border: 0;
+    border-left: 1px solid var(--ly-border-subtle);
+    border-radius: 0 var(--ly-radius-md) var(--ly-radius-md) 0;
+    margin: 0 0 0 6px;
+  }
+  .ly-workspace-content {
+    order: 2;
+    flex: 1;
+    padding: 24px 24px 40px;
+  }
+}
+@media (max-width: 767px) {
+  .ly-brand-link {
+    gap: 6px;
+    font-size: 15px;
+  }
+  .ly-toolbar-actions {
+    gap: 4px;
+  }
+  .ly-preferences {
+    gap: 2px;
+  }
+  .ly-preferences .ly-dropdown-label,
+  .ly-logout-label,
+  .ly-account-return > span {
+    display: none;
+  }
+  .ly-preferences .ly-dropdown-trigger {
+    height: 34px;
+    padding-inline: 6px;
+  }
+  .ly-preferences .ly-dropdown-trigger > span {
+    gap: 4px;
+  }
+  .ly-preferences .ly-dropdown-trigger .el-icon {
+    font-size: 16px;
+  }
+  .ly-logout-button {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+  }
+  .ly-auth-toolbar,
+  .ly-workspace-toolbar,
+  .ly-centered-toolbar {
+    gap: 8px;
+    padding-inline: 16px;
+  }
+  .ly-auth-content {
+    padding-top: 8px;
+  }
+  .ly-centered-toolbar {
+    min-height: 64px;
+    padding-block: 14px;
+  }
+  .ly-centered-main {
+    padding: 24px 16px 40px;
+  }
+  .ly-workspace-nav {
+    padding-inline: 16px;
+  }
+  .ly-workspace-content {
+    padding: 24px 16px 40px;
+  }
+}

@@ -1,0 +1,25 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+.local/
+server/target/
+server/.mvn/apache-maven-*/
+server/.mvn/*.zip
+playwright-report/
+test-results/
+*.log
+*.jwk
+*.jwk.next
+*.dump
+.DS_Store
+
+# Deployment-only configuration, keys and local release files
+*.env
+*.key
+*.pem
+*.p12
+*.jks
+*.jwk.*
+*.tar.gz

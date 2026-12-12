@@ -1,0 +1,41 @@
+server:
+  address: 127.0.0.1
+  forward-headers-strategy: native
+  tomcat:
+    remoteip:
+      internal-proxies: '127\.0\.0\.1|::1|0:0:0:0:0:0:0:1'
+      remote-ip-header: X-Forwarded-For
+      protocol-header: X-Forwarded-Proto
+  servlet:
+    session:
+      cookie:
+        secure: true
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  mail:
+    host: ${SMTP_HOST}
+    port: ${SMTP_PORT:587}
+    username: ${SMTP_USERNAME}
+    password: ${SMTP_PASSWORD}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+      mail.smtp.starttls.required: true
+id:
+  settings-key: ${ID_SETTINGS_KEY}
+  issuer: ${ID_ISSUER}
+  origin: ${ID_ORIGIN}
+  registration-open: ${ID_REGISTRATION_OPEN:false}
+  key-path: ${ID_KEY_PATH}
+  mail-from: ${SMTP_FROM}
+logging:
+  file:
+    name: ${ID_LOG_PATH:./logs/linyan-id.log}
+  logback:
+    rollingpolicy:
+      max-file-size: 10MB
+      max-history: 14
+      total-size-cap: 1GB

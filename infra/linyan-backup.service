@@ -1,0 +1,11 @@
+[Unit]
+Description=Linyan database and signing key backup
+
+[Service]
+Type=oneshot
+User=linyan-backup
+EnvironmentFile=/etc/linyan/backup.env
+ExecStart=/opt/linyan/infra/backup.sh
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true

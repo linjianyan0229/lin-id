@@ -1,0 +1,21 @@
+package com.linyan.id.notification;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+
+@Component
+public class ExpiredRecords {
+  private final JdbcTemplate db;
+
+  public ExpiredRecords(JdbcTemplate db) {
+    this.db = db;
+  }
+
+  @Scheduled(fixedDelay = 3600000)
+  public void clean() {
+    db.update("delete from verification_token where expires_at<now()");
+    db.update("delete from rate_limit where expires_at<now()");
+    db.update("delete from audit_event where created_at<now()-interval '180 days'");
+  }
+}

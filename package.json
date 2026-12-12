@@ -1,0 +1,54 @@
+{
+  "name": "linyan-id",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "lint": "eslint .",
+    "format": "prettier --write src scripts examples tests *.js *.json *.html",
+    "dev:services": "node scripts/dev-services.js",
+    "test:e2e": "playwright test",
+    "example": "node examples/oidc/server.js",
+    "setup:local": "node scripts/setup-local.js",
+    "server": "pwsh -File scripts/server.ps1",
+    "example:second": "node examples/oidc/server.js --second",
+    "e2e:services": "node scripts/start-e2e.js"
+  },
+  "dependencies": {
+    "@element-plus/icons-vue": "^2.3.2",
+    "axios": "^1.13.2",
+    "dayjs": "^1.11.19",
+    "element-plus": "^2.11.9",
+    "pinia": "^3.0.4",
+    "vue": "^3.5.25",
+    "vue-i18n": "^11.2.2",
+    "vue-router": "^4.6.3"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.1",
+    "@playwright/test": "^1.57.0",
+    "@vitejs/plugin-vue": "^6.0.2",
+    "embedded-postgres": "17.12.0-beta.19",
+    "eslint": "^9.39.1",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-vue": "^10.6.1",
+    "express": "^5.1.0",
+    "express-session": "^1.18.2",
+    "globals": "^16.5.0",
+    "mailparser": "^3.7.5",
+    "openid-client": "^6.8.1",
+    "pg": "^8.16.3",
+    "prettier": "^3.7.4",
+    "smtp-server": "^3.16.1",
+    "vite": "^7.2.2"
+  },
+  "optionalDependencies": {
+    "@embedded-postgres/windows-x64": "^17.12.0-beta.19"
+  }
+}

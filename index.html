@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#F7F6F2" />
+    <title>林言 ID</title>
+    <script>
+      (() => {
+        const root = document.documentElement
+        let mode = 'system'
+        try {
+          const saved = localStorage.getItem('linyan-theme')
+          if (['light', 'dark', 'system'].includes(saved)) mode = saved
+        } catch {}
+        let prefersDark = false
+        try {
+          prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
+        } catch {}
+        const isDark = mode === 'dark' || (mode === 'system' && prefersDark)
+        root.classList.toggle('dark', isDark)
+        root.dataset.theme = mode
+        document
+          .querySelector('meta[name="theme-color"]')
+          ?.setAttribute('content', isDark ? '#0B0E14' : '#F7F6F2')
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

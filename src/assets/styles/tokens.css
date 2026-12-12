@@ -1,0 +1,85 @@
+:root {
+  color-scheme: light;
+  --ly-bg-canvas: #f7f6f2;
+  --ly-bg-sidebar: #fbfbf9;
+  --ly-bg-surface: #ffffff;
+  --ly-bg-subtle: #f2f3f5;
+  --ly-bg-hover: #eaedf1;
+  --ly-bg-brand-panel: linear-gradient(155deg, #0a1319 0%, #0e2429 54%, #0b1920 100%);
+  --ly-text-primary: #111821;
+  --ly-text-secondary: #4b5563;
+  --ly-text-muted: #6b7280;
+  --ly-text-on-brand: #f3f6fa;
+  --ly-border-subtle: rgb(17 24 33 / 8.5%);
+  --ly-border-strong: rgb(17 24 33 / 16%);
+  --ly-cta-bg: #131c26;
+  --ly-cta-bg-hover: #1f2d3d;
+  --ly-cta-text: #ffffff;
+  --ly-accent: #0f9d7a;
+  --ly-accent-hover: #0c8567;
+  --ly-accent-soft: rgb(15 157 122 / 10%);
+  --ly-accent-border: rgb(15 157 122 / 28%);
+  --ly-success: #0d9468;
+  --ly-success-soft: rgb(16 185 129 / 11%);
+  --ly-warning: #b45309;
+  --ly-warning-soft: rgb(245 158 11 / 12%);
+  --ly-danger: #be123c;
+  --ly-danger-soft: rgb(244 63 94 / 10%);
+  --ly-shadow-card: 0 1px 2px rgb(17 24 33 / 4%), 0 8px 24px -12px rgb(17 24 33 / 6%);
+  --ly-shadow-float: 0 12px 36px -8px rgb(17 24 33 / 12%), 0 2px 6px rgb(17 24 33 / 4%);
+  --ly-font-sans:
+    'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', -apple-system, BlinkMacSystemFont,
+    'Segoe UI', sans-serif;
+  --ly-font-mono:
+    'JetBrains Mono', 'Cascadia Code', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --ly-radius-xl: 20px;
+  --ly-radius-lg: 14px;
+  --ly-radius-md: 10px;
+  --ly-radius-sm: 8px;
+  --ly-radius-pill: 9999px;
+  --ly-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ly-dur-fast: 160ms;
+  --ly-dur-base: 220ms;
+  --ly-dur-page: 260ms;
+  --ly-space-1: 4px;
+  --ly-space-2: 8px;
+  --ly-space-3: 12px;
+  --ly-space-4: 16px;
+  --ly-space-5: 20px;
+  --ly-space-6: 24px;
+  --ly-space-8: 32px;
+  --ly-space-10: 40px;
+  --ly-z-dropdown: 1000;
+  --ly-z-sticky: 1020;
+  --ly-z-modal: 1050;
+}
+
+html.dark {
+  color-scheme: dark;
+  --ly-bg-canvas: #0b0e14;
+  --ly-bg-sidebar: #0e131b;
+  --ly-bg-surface: #121721;
+  --ly-bg-subtle: #171e2b;
+  --ly-bg-hover: #1e2736;
+  --ly-bg-brand-panel: linear-gradient(155deg, #060b10 0%, #0d2227 54%, #081218 100%);
+  --ly-text-primary: #f3f6fa;
+  --ly-text-secondary: #9ca8b8;
+  --ly-text-muted: #7a889b;
+  --ly-border-subtle: rgb(255 255 255 / 8.5%);
+  --ly-border-strong: rgb(255 255 255 / 16%);
+  --ly-cta-bg: #10b981;
+  --ly-cta-bg-hover: #34d399;
+  --ly-cta-text: #041b14;
+  --ly-accent: #2dd4bf;
+  --ly-accent-hover: #5eead4;
+  --ly-accent-soft: rgb(45 212 191 / 12%);
+  --ly-accent-border: rgb(45 212 191 / 30%);
+  --ly-success: #34d399;
+  --ly-success-soft: rgb(16 185 129 / 15%);
+  --ly-warning: #fbbf24;
+  --ly-warning-soft: rgb(245 158 11 / 15%);
+  --ly-danger: #fb7185;
+  --ly-danger-soft: rgb(244 63 94 / 15%);
+  --ly-shadow-card: 0 1px 2px rgb(0 0 0 / 35%), 0 12px 28px -12px rgb(0 0 0 / 45%);
+  --ly-shadow-float: 0 16px 40px -8px rgb(0 0 0 / 65%), 0 0 0 1px rgb(255 255 255 / 6%);
+}

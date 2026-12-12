@@ -1,0 +1,122 @@
+# 运行、部署与恢复手册
+
+决策基线见 DECISIONS.md。首版使用 Java 17、PostgreSQL 17、Spring Boot 3.5、Vue 3 和 Node.js 22.12+。DNS、正式主机、SMTP 账户和证书需由环境负责人提供；本地验证不代表生产验收。
+
+## 本地运行
+
+在 PowerShell 7 中执行：
+
+    npm ci
+    npm run dev:services
+
+另外两个终端分别运行：
+
+    npm run server
+    npm run dev
+
+页面 http://127.0.0.1:5173；邮件收件箱 http://127.0.0.1:8025；PostgreSQL 127.0.0.1:5432；SMTP 127.0.0.1:1025。首次初始化数据库可能需要等待。数据保留在 .local/postgres。安装依赖若提示构建脚本未获运行，可执行 npm install-scripts approve esbuild @embedded-postgres/windows-x64；服务也会自动修复 embedded-postgres 所需的本地链接。
+
+首次创建唯一管理员和两个示例客户端：
+
+    npm run setup:local
+    npm run example
+    npm run example:second
+
+管理员随机密码保存在 .local/dev-admin.json，示例机密凭据在 .local/example-clients.json，均已加入忽略列表。示例网站地址分别是 http://127.0.0.1:3001 和 http://127.0.0.1:3002。该凭据仅供开发，不复用到测试或正式环境。公开客户端没有客户端密钥。停止时在各终端 Ctrl+C，数据库目录保持持久化。
+
+## 配置
+
+服务端从进程环境读取 DB_URL、DB_USERNAME、DB_PASSWORD、ID_ISSUER、ID_ORIGIN、ID_KEY_PATH、SMTP_HOST、SMTP_PORT、SMTP_USERNAME、SMTP_PASSWORD、SMTP_FROM。根目录 .env 可以由 scripts/server.ps1 在本地启动时加载。ID_KEY_PATH 使用绝对路径更易部署；当前路径基于 Java 工作目录，默认在 server 下运行时为 ../.local/signing.jwk。生产密钥由受控存储预先提供，禁止放在 VITE_ 前端变量中。
+
+正式使用 prod profile：ID_ISSUER 和 ID_ORIGIN 都填相同的 HTTPS origin；DNS 和证书必须真实受控。数据库服务账号权限、网络、防火墙和 SMTP 发信域需在部署环境配置。默认 prod 仅绑定本机 loopback，仅信任回环地址的 Tomcat remote IP/protocol 头；本机 TLS 代理覆盖 X-Forwarded-For 为 remote_addr、X-Forwarded-Proto 为 https，并保留原始 Host。这样后端能设置 Secure Cookie，同时按实际客户端地址限流。禁止把后端端口直接暴露或信任客户端自带转发头。生产 Cookie 为 Secure、HttpOnly、SameSite=Lax，平台写接口校验 CSRF。SMTP 必须开启认证与 TLS。配置示例中的密码只供本地使用。
+
+## 动态配置密钥与后台运维
+
+`/admin/settings` 提供注册策略、SMTP 和 Cloudflare Turnstile 设置。修改需显式确认，当前实例提交后立即生效，多实例缓存最长 10 秒；所有操作记录脱敏审计。关闭公开注册不影响已有账号登录，关闭自助创建不妨碍用户管理已有应用。
+
+生产启动必须设置 `ID_SETTINGS_KEY`，值为 32 字节随机密钥的 Base64。可在受控 PowerShell 中生成并直接交给密钥管理服务：
+
+    [Convert]::ToBase64String([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+
+该密钥用于 AES-256-GCM 加密数据库 SMTP 密码与 Turnstile Secret，独立于签名 JWK。不要放进前端变量、代码、日志或公开 Artifact；各实例使用同一值。开发未配置时在签名文件同目录自动生成 `settings.key`，独立 E2E 使用自己的 `.local/e2e/settings.key`。重启须保留该文件。
+
+数据库备份包含应用图标和敏感配置密文，但不包含解密密钥。应通过密钥管理系统单独加密备份 `ID_SETTINGS_KEY`（本地为 settings.key），恢复演练同时验证 SMTP 密码/Turnstile Secret 可以解密。现有 `infra/backup.sh` 备份数据库和签名密钥，动态设置密钥需另行备份。替换密钥前须停写并用旧密钥解密、再以新密钥重加密；当前没有自动轮换命令，直接替换会导致已保存配置无法读取。
+
+SMTP 默认回退启动环境；启用后台通道后支持 NONE/STARTTLS/SSL_TLS、认证、显示名、验证与重置专用发件邮箱，连接/读取/写入超时 5 秒。密码留空保留、勾选清除才移除。界面「发送测试邮件」使用当前草稿（不必先保存），本地可在 8025 收件箱核验。生产先测试 SMTP，再保存启用；若保存错误可关闭后台 SMTP 恢复环境通道。
+
+Turnstile 默认关闭且不发外网请求。使用对应站点 Site Key 与 Secret Key，选择注册/登录/找回/重发保护场景；建议先验证注册场景，再开启登录保护。开启后缺 token、验证失败或服务不可用分别返回 CAPTCHA_REQUIRED、CAPTCHA_FAILED、CAPTCHA_UNAVAILABLE，不绕过校验。生产需允许后端访问官方 siteverify 及浏览器加载官方脚本；本地测试可设置 `ID_TURNSTILE_VERIFY_URL` 指向受控模拟服务，不在生产使用该覆盖。Secret 留空保留、只显示已保存状态。若错误配置阻断登录，可在受控数据库事务中将 `turnstile.enabled` 设为 `false`，等待最多 10 秒缓存更新后进入后台修正；保留操作记录。
+
+## 正式管理员首次引导
+
+在受控一次性执行环境注入 ADMIN_EMAIL、ADMIN_PASSWORD 和 bootstrap profile，运行后端一次。首位管理员存在时引导会拒绝，成功后程序退出。密码至少 12 字符，不超过 72 UTF-8 字节。立即移除管理员密码和 bootstrap profile；正式服务使用 prod。需要同时执行生产检查时可启用 prod,bootstrap，并把引导实例 PORT 设为独立端口。公开注册不接受管理员角色。
+
+## 构建与发布
+
+    npm ci
+    npm run lint
+    npm run build
+    npm run test:e2e
+    ./server/mvnw.ps1 -q verify
+
+dist/ 作为静态资源发布，server/target/linyan-id-0.1.0.jar 作为 Java 服务发布。Nginx 示例见 infra/nginx.conf。SPA 页面回落 index.html，协议端点和业务接口代理到 Java；令牌、授权、用户信息、登录和管理响应不得被代理缓存。HTTPS、HSTS、响应大小与基础限流在网关实施。健康探针只暴露 UP/DOWN，不公开细节。私钥和日志目录只授予服务账号必要权限。
+
+发布先备份数据库和签名密钥，再执行向前兼容迁移，部署兼容的应用包，执行健康检查和真实流程验收。Flyway 自动迁移；禁止修改已经执行的迁移。失败时停止新应用、保存日志，评估前向修复；不要直接回退已执行的数据库结构。保留旧版本应用包，仅在数据结构兼容时切回。
+
+## 备份与恢复
+
+PostgreSQL 客户端通过 PGHOST、PGPORT、PGDATABASE、PGUSER、PGPASSFILE 连接，数据库密码由受控配置提供：
+
+    pg_dump --format=custom --no-owner --file=linyan.dump
+    pg_restore --list linyan.dump
+
+单独加密备份 JWK 文件，数据库 dump 不含文件密钥。将备份置于不同权限域的加密存储，记录日期、版本、操作者、校验值与保留期。恢复到全新隔离数据库，不覆盖生产：
+
+    createdb linyan_recovery
+    pg_restore --no-owner --dbname=linyan_recovery linyan.dump
+
+指向恢复库和备份的稳定签名密钥启动同版本后端，检查 Flyway、账号/应用/授权数量、管理员登录、JWKS kid、OIDC 回调和 UserInfo。确认恢复后由负责人安全清理恢复环境。至少每季度与重大上线前演练一次，记录实测结果；不通过删除当前开发目录或生产数据来模拟恢复。
+
+## 监控与保留
+
+外部系统轮询 /actuator/health，采集数据库连接、磁盘、CPU、内存、5xx、429、邮件失败与备份日期。重要操作写审计，包含操作者、目标、动作、结果和时间，避免密码与完整令牌。请求返回 X-Request-ID 便于定位。验证凭证和过期限流每小时清理；审计首版保留 180 天，部署时按实际政策确认。生产日志滚动保留 14 天、总量 1GB。
+
+签名文件支持一个活动私钥与多个公钥的 JWKSet，并兼容最初单 RSA JWK。轮换分 prepare/activate/retire，先发布后签发，保留重叠窗口，详见下节。Access Token 最长 5 分钟，机密客户端刷新令牌轮换，公开客户端不启用刷新；改密、重置、停用和撤销会使对应刷新资格失效。离线 JWT 的外部资源可能在剩余有效期内仍接受旧令牌，平台 UserInfo 进行实时账号与授权检查。
+
+## 待目标环境验收
+
+正式域名、SMTP、HTTPS、目标网关、监控告警和备份存储尚未提供。上线前须在目标环境验证注册邮件、重置邮件、真实授权回调、撤销授权、账户中心、管理接口权限与恢复演练，不能以本地通过代替。
+
+## 签名密钥的实际操作
+
+生产首次在受控目录初始化：
+
+    node scripts/signing-keys.js init <absolute-key-path>
+
+文件仅允许服务账号读取；Windows 需设置相应 NTFS ACL（mode 0600 只在支持的平台有效）。生产缺少密钥时拒绝启动。不要在运行中直接覆盖私钥；加载采用启动时快照，因此每一步需要受控重启或逐实例滚动。
+
+1. 备份当前密钥与数据库，记录操作者、当前 kid、版本和时间。
+2. 执行 prepare <key-path>，生成 .next 私钥并把新公钥加入现有 JWKSet；原私钥仍用于签发。
+3. 重启/滚动全部实例，使 JWKS 先发布新旧公钥。验证发现配置、公钥列表及没有私钥字段。至少等待接入方最长 JWKS 缓存周期，并验证主要客户端已能取得新 kid。
+4. 执行 activate <key-path> 并重启/滚动：用新私钥签发，旧公钥继续保留；.next 在成功切换后删除。
+5. 在最后一次旧密钥签发的所有 JWT 到期、允许时钟偏差和客户端缓存窗口结束后，执行 retire <key-path> <old-kid> 并重启。默认至少留 24 小时并确认实际最长 JWT 有效期；不能仅按 Access Token 的 5 分钟决定删除时间。
+6. 每步仅记录 kid、时间与操作者，不打印私钥或令牌；验证失败恢复备份文件并受控重启。所有节点必须使用一致密钥环，不要各自生成不同密钥。
+
+## 已执行的本地恢复演练
+
+2026-12-09 已用 PostgreSQL 17.12 官方发行二进制中的 pg_dump/pg_restore 完成恢复；工具压缩包由发布方 SHA256 校验。备份与私钥保存在被忽略的 .local 路径，不进入代码或静态资源。
+
+复现时先启动 dev:services 与 e2e:services，准备 PostgreSQL 17 客户端工具（Windows 默认路径 .local/pg-tools，或指定 PG_TOOLS_DIR），运行：
+
+    node scripts/recovery-drill.js
+
+脚本仅接受本地 linyan_e2e 源库；创建唯一命名的恢复库与本地目录，不覆盖任何已有数据库。验证账号、应用、授权和迁移数量、重启会话、恢复会话、UserInfo、稳定 kid、公钥预发布及新旧签名验证。每次写入 result.json 和 dump SHA256。恢复环境和备份含敏感内容，应在检查后按受控流程清理；脚本故意保留以供复核。
+
+## 版本与本地工具
+
+依赖实际解析版本由 package-lock.json、Spring Boot BOM 与 Maven 版本记录固定；升级先在独立测试库验证。Node/Vue/Vite/数据库/浏览器实际版本见 ACCEPTANCE。内嵌 PostgreSQL 及 SMTP 收件箱只供开发，邮件在内存中保留，停止后清空。独立浏览器环境不启动示例网站以避免端口冲突；两个真实示例在开发环境 3001/3002 验收。
+
+## Linux 服务与定时备份模板
+
+infra/linyan-id.service、linyan-backup.service、linyan-backup.timer 与 backup.sh 提供可编辑模板，未安装到任何目标主机。服务配置示例为 infra/server.env.example；仅在受控目录填写凭据。安装前创建独立服务账号、日志目录、配置文件权限，备份账号须有数据库只读备份权限与密钥读取权限；BACKUP_DIR 必须指向受控加密存储，PGPASSFILE 权限 0600，备份目录不可在网站静态根目录下。
+
+backup.sh 按 UTC 时间建立独立备份目录，保存数据库、密钥环和待启用私钥，生成校验和，不自动删除既有备份。timer 每日 UTC 02:30 执行并补跑错过任务。复制脚本后赋予执行权限，再由主机管理员安装 unit、配置备份存储及监控任务结果。目标环境需实际验证 systemd、Nginx、TLS、SMTP 和备份存储，当前仅本地恢复演练已通过。

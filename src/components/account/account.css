@@ -1,0 +1,111 @@
+/* Shared account controls. Each panel owns its layout and business state. */
+.ly-account-form-card {
+  max-width: 640px;
+}
+.ly-account-form {
+  display: grid;
+  gap: 22px;
+}
+.ly-account-field {
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+}
+.ly-account-field label {
+  color: var(--ly-text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+}
+.ly-account-field-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ly-account-field-heading > span,
+.ly-account-field-hint {
+  margin: 0;
+  color: var(--ly-text-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.ly-account-form .el-input__prefix {
+  color: var(--ly-text-muted);
+}
+.ly-account-form .el-input__wrapper {
+  padding-inline: 12px;
+}
+.ly-account-primary.el-button,
+.ly-account-secondary.el-button {
+  min-height: 40px;
+  height: auto;
+  padding: 10px 16px;
+  margin-left: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: normal;
+}
+.ly-account-primary.el-button {
+  --el-button-bg-color: var(--ly-cta-bg);
+  --el-button-text-color: var(--ly-cta-text);
+  --el-button-border-color: transparent;
+  --el-button-hover-bg-color: var(--ly-cta-bg-hover);
+  --el-button-hover-text-color: var(--ly-cta-text);
+  --el-button-hover-border-color: transparent;
+  --el-button-active-bg-color: var(--ly-cta-bg);
+  --el-button-active-text-color: var(--ly-cta-text);
+  --el-button-active-border-color: transparent;
+  --el-button-disabled-bg-color: var(--ly-cta-bg);
+  --el-button-disabled-text-color: var(--ly-cta-text);
+  --el-button-disabled-border-color: transparent;
+}
+.ly-account-secondary.el-button {
+  --el-button-bg-color: var(--ly-bg-surface);
+  --el-button-border-color: var(--ly-border-strong);
+  --el-button-text-color: var(--ly-text-primary);
+  --el-button-hover-bg-color: var(--ly-bg-hover);
+  --el-button-hover-border-color: var(--ly-border-strong);
+  --el-button-hover-text-color: var(--ly-text-primary);
+  --el-button-active-bg-color: var(--ly-bg-subtle);
+  --el-button-active-border-color: var(--ly-border-strong);
+  --el-button-active-text-color: var(--ly-text-primary);
+}
+.ly-account-primary > span,
+.ly-account-secondary > span {
+  gap: 8px;
+}
+.ly-account-form-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 2px;
+}
+.ly-account-danger.el-button.is-plain {
+  height: auto;
+  min-height: 36px;
+  margin-left: 0;
+  padding: 8px 12px;
+  white-space: normal;
+  line-height: 1.5;
+  font-size: 12px;
+  --el-button-bg-color: var(--ly-danger-soft);
+  --el-button-border-color: color-mix(in srgb, var(--ly-danger) 24%, transparent);
+  --el-button-text-color: var(--ly-danger);
+  --el-button-hover-bg-color: var(--ly-danger);
+  --el-button-hover-border-color: var(--ly-danger);
+  --el-button-hover-text-color: var(--ly-bg-surface);
+  --el-button-active-bg-color: var(--ly-danger);
+  --el-button-active-border-color: var(--ly-danger);
+  --el-button-active-text-color: var(--ly-bg-surface);
+}
+.ly-account-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+@media (max-width: 600px) {
+  .ly-account-form-actions .ly-account-primary {
+    width: 100%;
+  }
+}

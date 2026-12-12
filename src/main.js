@@ -1,0 +1,13 @@
+import { createApp } from 'vue'
+import { createPinia } from 'pinia'
+import ElementPlus from 'element-plus'
+import 'element-plus/dist/index.css'
+import 'element-plus/theme-chalk/dark/css-vars.css'
+import App from './App.vue'
+import { router } from './router'
+import { i18n } from './locales'
+import './assets/styles/tokens.css'
+import './assets/styles/base.css'
+import './assets/styles/element-overrides.css'
+import './assets/styles/layouts.css'
+createApp(App).use(createPinia()).use(i18n).use(router).use(ElementPlus).mount('#app')
