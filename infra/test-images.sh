@@ -39,3 +39,6 @@ done
 get /actuator/health | jq -e '.status == "UP"'
 get /.well-known/openid-configuration | jq -e '.issuer == "https://localhost"'
 get /login | grep 'id="app"'
+get /status | grep 'id="app"'
+get /api/v1/status | jq -e '.range == "24h" and (.components | length) == 5'
+get /api/v1/announcements | jq -e 'type == "array"'

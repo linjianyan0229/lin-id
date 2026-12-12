@@ -1,6 +1,10 @@
 # 林言 ID
 
-首版身份平台：邮箱注册与验证、登录与恢复密码、账户中心、会话管理、应用授权与最小管理后台。前端 Vue 3 + Element Plus + JavaScript，后端 Java 17 + Spring Boot + Spring Authorization Server，PostgreSQL + Flyway。
+林言 ID 支持邮箱注册与验证、登录与密码恢复、账户与会话管理、OIDC 应用授权和管理后台。前端使用 Vue 3 + Element Plus + JavaScript，后端使用 Java 17 + Spring Boot + Spring Authorization Server，数据存储使用 PostgreSQL + Flyway。
+
+**v0.2.0** 新增自定义头像与 OIDC `picture` 同步、公开服务状态页 `/status` 和双语公告管理 `/admin/announcements`。
+
+从 v0.1.0 升级前，请备份数据库、签名文件和 `ID_SETTINGS_KEY`。保留现有 `.env`、`server.env` 和证书，将 `.env` 中的 `LIN_ID_VERSION` 更新为 `0.2.0`，不要重复初始化管理员或密钥。首次启动会自动执行 Flyway V5 迁移。使用外部网关时，请同步调整上传限制，详见[升级说明](docs/RUNBOOK.md#v5-头像服务状态和公告)。
 
 当前已交付本地可运行实现；目标环境 HTTPS、正式 SMTP、监控与备份存储需部署时配置。实际勾选见 [执行计划](PROJECT_PLAN.md)，实测结果见 [验收记录](docs/ACCEPTANCE.md)。
 
@@ -9,7 +13,7 @@
 需要 Node.js 22.12+、Java 17、Chrome。首次安装与构建：
 
     npm ci
-    ./server/mvnw.ps1 -q -DskipTests package
+    ./server/mvnw.ps1 -q -DskipTests clean package
 
 分别打开终端运行：
 
@@ -64,9 +68,9 @@
 
 ```sh
 sha256sum --check --ignore-missing SHA256SUMS
-tar -xzf lin-id-deploy-0.1.0.tar.gz
-docker load -i lin-id-docker-0.1.0-linux-amd64.tar.gz
-printf 'ID_DOMAIN=id.example.com\nLIN_ID_VERSION=0.1.0\n' > .env
+tar -xzf lin-id-deploy-0.2.0.tar.gz
+docker load -i lin-id-docker-0.2.0-linux-amd64.tar.gz
+printf 'ID_DOMAIN=id.example.com\nLIN_ID_VERSION=0.2.0\n' > .env
 cp infra/server.env.example server.env
 chmod 600 server.env
 ```
@@ -82,9 +86,9 @@ docker compose ps
 curl -fsS https://id.example.com/actuator/health  # 改成实际域名
 ```
 
-两个容器共享网络，只有 Nginx 对外提供 80/443，Java 仅监听回环地址。源码构建时，先按上文生成 `dist/` 和 `server/target/linyan-id-0.1.0.jar`，再运行：
+两个容器共享网络，只有 Nginx 对外提供 80/443，Java 仅监听回环地址。源码构建时，先按上文生成 `dist/` 和 `server/target/linyan-id-0.2.0.jar`，再运行：
 
 ```sh
-docker build --target api -t ghcr.io/linjianyan0229/lin-id:0.1.0 .
-docker build --target web -t ghcr.io/linjianyan0229/lin-id-web:0.1.0 .
+docker build --target api -t ghcr.io/linjianyan0229/lin-id:0.2.0 .
+docker build --target web -t ghcr.io/linjianyan0229/lin-id-web:0.2.0 .
 ```

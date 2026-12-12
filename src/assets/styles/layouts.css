@@ -196,6 +196,17 @@
   place-items: center;
   padding: 32px 24px 56px;
 }
+.ly-centered-content.is-wide {
+  max-width: 960px;
+}
+.ly-status-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-inline-start: 14px;
+  color: var(--ly-text-secondary);
+  vertical-align: middle;
+}
 .ly-centered-content {
   width: 100%;
   max-width: 500px;
@@ -300,6 +311,14 @@
   margin: auto 12px 16px;
   padding: 10px;
   background: var(--ly-bg-surface);
+}
+.ly-sidebar-user img,
+.ly-account-identity img,
+.ly-consent-identity img,
+.ly-admin-user > img,
+.ly-admin-detail-user > img {
+  object-fit: cover;
+  background: var(--ly-bg-subtle);
 }
 .ly-sidebar-user img {
   width: 34px;

@@ -9,6 +9,7 @@ import LStatusBadge from '../components/common/LStatusBadge.vue'
 import TaskNotice from '../components/common/TaskNotice.vue'
 import AdminUsersPanel from '../components/admin/AdminUsersPanel.vue'
 import AdminApplicationsPanel from '../components/admin/AdminApplicationsPanel.vue'
+import AdminAnnouncementsPanel from '../components/admin/AdminAnnouncementsPanel.vue'
 import AdminAuditPanel from '../components/admin/AdminAuditPanel.vue'
 import AdminSettingsPanel from '../components/admin/AdminSettingsPanel.vue'
 import '../components/admin/admin.css'
@@ -18,6 +19,7 @@ const { t } = useI18n()
 const section = computed(() => String(route.params.section || 'users'))
 const page = ref(1)
 const query = ref('')
+const filter = ref('ALL')
 const rows = ref([])
 const total = ref(0)
 const loading = ref(true)
@@ -39,10 +41,18 @@ async function load() {
   loadError.value = ''
   try {
     const response = await http.get('/admin/' + currentSection, {
-      params: { page: page.value, ...(currentSection === 'users' ? { q: query.value } : {}) },
+      params: {
+        page: page.value,
+        ...(currentSection === 'announcements' ? { filter: filter.value } : {}),
+        ...(currentSection === 'users' ? { q: query.value } : {}),
+      },
       signal: controller.signal,
     })
     if (controller.signal.aborted) return
+    if (page.value > 1 && !response.data.items.length) {
+      page.value = Math.max(1, Math.ceil(response.data.total / 20))
+      return
+    }
     rows.value = response.data.items
     total.value = response.data.total
     hasData.value = true
@@ -72,6 +82,10 @@ watch(
 )
 onBeforeUnmount(() => activeRead?.abort())
 
+function filterNotices(value) {
+  filter.value = value
+  search('')
+}
 function search(value) {
   query.value = value
   if (page.value === 1) load()
@@ -121,6 +135,13 @@ function updateApplication(change) {
         v-else-if="section === 'applications'"
         :rows="rows"
         @updated="updateApplication"
+      />
+      <AdminAnnouncementsPanel
+        v-else-if="section === 'announcements'"
+        :rows="rows"
+        :filter="filter"
+        @filter="filterNotices"
+        @updated="load"
       />
       <AdminAuditPanel v-else :rows="rows" />
       <nav v-if="total > 20" class="ly-admin-pagination" :aria-label="t('admin.pagination')">

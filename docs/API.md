@@ -1,6 +1,6 @@
 # 业务接口
 
-业务路径以 /api/v1 开头，JSON 请求与资源响应。平台采用服务端会话 Cookie，浏览器不能自行保存平台 Access Token。先 GET /auth/csrf 获取 token、headerName；所有写入携带返回的请求头，并保持会话 Cookie。登录与退出后重新获取 CSRF。登录使用 application/x-www-form-urlencoded，其余业务写接口使用 JSON。
+业务路径以 /api/v1 开头，JSON 请求与资源响应。平台采用服务端会话 Cookie，浏览器不能自行保存平台 Access Token。先 GET /auth/csrf 获取 token、headerName；所有写入携带返回的请求头，并保持会话 Cookie。登录与退出后重新获取 CSRF。登录使用 application/x-www-form-urlencoded，头像和应用图标上传使用 multipart/form-data，其他需要请求体的业务写接口使用 JSON。
 
 | 方法 | 路径（省略 /api/v1） | 输入 / 行为 | 成功 |
 | --- | --- | --- | --- |
@@ -23,9 +23,11 @@
 | DELETE | /account/grants/{clientId} | 撤销自己对此应用的授权及刷新资格 | 204 |
 | GET | /account/audit | 最近 50 项安全事件 | 200 数组 |
 | GET | /consent | clientId,scope 查询参数；当前授权请求的展示资料 | 200 |
-| GET | /avatar/{uuid} | 默认 SVG 头像 | 200 SVG |
+| POST | /account/avatar | 活跃用户，multipart 字段 file；每人 20 次/小时 | 200 最新用户对象 |
+| DELETE | /account/avatar | 活跃用户，恢复默认头像 | 200 最新用户对象 |
+| GET | /avatar/{uuid} | 公开，按内容类型读取，未设置则回退 SVG | 200 image/*，无效 ID 返回 404 |
 
-用户对象包含 id、nickname、email、verified、status、role、locale、createdAt、avatar，不返回密码哈希。邮箱去首尾空白且整体小写；点号和加号保留。密码至少 12 字符且最多 72 UTF-8 字节；确认密码由表单核对，服务端独立验证实际密码规则。验证令牌 24 小时、重置令牌 30 分钟，数据库仅存 SHA256 且单次消费。
+用户对象包含 id、nickname、email、verified、status、role、locale、createdAt、avatar、hasCustomAvatar，不返回密码哈希。邮箱去首尾空白且整体小写；点号和加号保留。密码至少 12 字符且最多 72 UTF-8 字节；确认密码由表单核对，服务端独立验证实际密码规则。验证令牌 24 小时、重置令牌 30 分钟，数据库仅存 SHA256 且单次消费。
 
 ## 管理接口
 
@@ -91,3 +93,24 @@
 保存后当前实例即时生效，其他实例最多 10 秒更新缓存。SMTP 关闭时使用启动环境配置；测试默认使用已保存配置，界面测试使用当前表单草稿。密码/Secret 留空保留原值，显式 clear 标记清空；API 只返回 hasPassword/hasSecretKey，数据库采用 AES-256-GCM 密文。密钥配置与恢复见 RUNBOOK。
 
 新增错误码：CAPTCHA_REQUIRED（400）、CAPTCHA_FAILED（400）、CAPTCHA_UNAVAILABLE（503）、APP_CREATION_DISABLED（403）、APP_QUOTA_EXCEEDED（400）、APP_ADMIN_DISABLED（403）、CALLBACK_ORIGIN_MISMATCH（400）、ICON_INVALID（400）、ICON_TOO_LARGE（400）、MAIL_TEST_FAILED（503）、TURNSTILE_CONFIG_INVALID（400）。审计新增 CLIENT_DELETED、CLIENT_ICON_UPDATED、SETTINGS_REGISTRATION_UPDATED、SETTINGS_MAIL_UPDATED、SETTINGS_MAIL_TESTED、SETTINGS_TURNSTILE_UPDATED、CAPTCHA_FAILED；不记录凭据明文或完整验证码令牌。
+
+## 头像、运行状态与公告（V5）
+
+路径前缀为 /api/v1。图片支持 PNG、JPEG、WebP，两边各为 16–4096 像素，最大 5 MiB；校验失败返回 400 AVATAR_INVALID 或 AVATAR_TOO_LARGE。自定义头像 URL 带 ?v=更新时间毫秒，恢复后移除版本参数。头像响应使用 public, max-age=86400、nosniff 和 Content-Security-Policy: default-src 'none'。旧 URL 已缓存的副本可能保留至到期。
+
+| 方法 | 路径 | 行为 |
+| --- | --- | --- |
+| GET | /status?range=24h | 公开，支持 24h（默认，48 桶）和 7d（28 桶），缓存 15 秒 |
+| POST | /admin/status/check | ADMIN，10 次/5 分钟；采样、清缓存，返回 24h 快照 |
+| GET | /announcements?placement=ALL | 公开，当前投放位及全站公告；默认仅全站。置顶优先，同组按创建时间倒序，最多 20 条 |
+| GET | /admin/announcements | ADMIN，filter=ALL/LIVE/SCHEDULED/EXPIRED/DISABLED，page=1，size=20（上限 100）；返回 items、total、page、size |
+| POST | /admin/announcements | ADMIN，创建，201 公告对象 |
+| PUT | /admin/announcements/{id} | ADMIN，整条更新，200 公告对象 |
+| PATCH | /admin/announcements/{id}/status | ADMIN，{active,confirmed:true}，204 |
+| DELETE | /admin/announcements/{id}?confirmed=true | ADMIN，204 |
+
+状态快照包含 overallStatus、checkedAt、range、uptimePercent、components、latencySeries（按首末样本之间的跨度等分取点，保留各区间最后一次采样，至多 60 个真实 at/ms 点）、latencySummary（currentMs/p50Ms/p95Ms）。每个组件含 key、status、latencyMs、uptimePercent、bars；每桶含 start、end、status、samples、avgLatencyMs，只有数据库提供延迟。最差状态优先：OUTAGE > DEGRADED > OPERATIONAL。无样本为 NO_DATA，未启用为 NOT_CONFIGURED，两者均不计入可用率分母，无有效样本时为 null。
+
+公告创建和编辑传 titleZh/titleEn（各最多 160 字符）、contentZh/contentEn（各最多 10000 字符，纯文本）、level（INFO/WARNING/MAINTENANCE/CRITICAL）、placement（ALL/AUTH/WORKSPACE/STATUS）、pinned、dismissible、active、可选 startsAt/endsAt（ISO 8601，含时区）及 confirmed:true。至少一种语言同时提供标题和正文，缺失字段镜像另一语言；开始时刻包含，结束时刻不包含，结束不晚于开始返回 400 ANNOUNCEMENT_WINDOW_INVALID。响应另含 id、createdAt、updatedAt、status。修改与上下线都会刷新 updatedAt，使旧版关闭记录失效。
+
+新增审计：AVATAR_UPDATED、AVATAR_RESET、STATUS_CHECKED、ANNOUNCEMENT_CREATED、ANNOUNCEMENT_UPDATED、ANNOUNCEMENT_STATUS、ANNOUNCEMENT_DELETED、MAIL_SENT、CAPTCHA_UNAVAILABLE。

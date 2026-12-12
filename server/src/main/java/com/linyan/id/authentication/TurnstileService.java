@@ -65,8 +65,10 @@ public class TurnstileService {
         throw new ApiException(400, "CAPTCHA_FAILED");
       }
     } catch (ApiException e) {
+      if ("CAPTCHA_UNAVAILABLE".equals(e.code)) audit.record(null, action, e.code, "FAILURE");
       throw e;
     } catch (Exception e) {
+      audit.record(null, action, "CAPTCHA_UNAVAILABLE", "FAILURE");
       if (e instanceof InterruptedException) Thread.currentThread().interrupt();
       throw new ApiException(503, "CAPTCHA_UNAVAILABLE");
     }

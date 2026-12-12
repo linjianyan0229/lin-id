@@ -21,7 +21,7 @@ const auth = useAuth()
       </div>
     </header>
     <main id="main-content" class="ly-centered-main" tabindex="-1">
-      <div class="ly-centered-content"><slot /></div>
+      <div class="ly-centered-content" :class="{ 'is-wide': $route.meta.wide }"><slot /></div>
     </main>
   </div>
 </template>

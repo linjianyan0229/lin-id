@@ -4,6 +4,8 @@ import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import {
   ArrowLeft,
+  Bell,
+  DataLine,
   Document,
   Grid,
   Key,
@@ -15,6 +17,7 @@ import {
 } from '@element-plus/icons-vue'
 import { useAuth } from '../stores/auth'
 import LBrandMark from '../components/common/LBrandMark.vue'
+import LAnnouncementBar from '../components/common/LAnnouncementBar.vue'
 import LPreferences from '../components/common/LPreferences.vue'
 import LLogoutButton from '../components/common/LLogoutButton.vue'
 
@@ -37,6 +40,7 @@ const adminLinks = [
   { key: 'users', to: '/admin/users', icon: User },
   { key: 'applications', to: '/admin/applications', icon: Connection },
   { key: 'audit', to: '/admin/audit', icon: Document },
+  { key: 'announcements', to: '/admin/announcements', icon: Bell },
   { key: 'settings', to: '/admin/settings', icon: Setting },
 ]
 const links = computed(() => (isAdmin.value ? adminLinks : accountLinks))
@@ -76,6 +80,9 @@ const sectionTitle = computed(() =>
           <el-icon aria-hidden="true"><ArrowLeft v-if="isAdmin" /><Setting v-else /></el-icon>
           <span>{{ t(isAdmin ? 'account.backToAccount' : 'account.adminConsole') }}</span>
         </router-link>
+        <router-link class="ly-nav-link" to="/status"
+          ><el-icon aria-hidden="true"><DataLine /></el-icon><span>{{ t('page.status') }}</span></router-link
+        >
       </nav>
       <div v-if="auth.user" class="ly-sidebar-user">
         <img :src="auth.user.avatar" :alt="t('account.avatar')" />
@@ -97,7 +104,9 @@ const sectionTitle = computed(() =>
         </nav>
         <div class="ly-toolbar-actions"><LPreferences compact /><LLogoutButton /></div>
       </header>
-      <main id="main-content" class="ly-workspace-content" tabindex="-1"><slot /></main>
+      <main id="main-content" class="ly-workspace-content" tabindex="-1">
+        <LAnnouncementBar placement="WORKSPACE" /><slot />
+      </main>
     </div>
   </div>
 </template>

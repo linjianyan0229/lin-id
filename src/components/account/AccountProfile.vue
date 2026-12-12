@@ -1,5 +1,7 @@
 <script setup>
-import { ref, watch } from 'vue'
+import { prepareAvatar } from './avatar'
+import { confirmAction } from '../common/ConfirmAction'
+import { onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Check, User } from '@element-plus/icons-vue'
 import { http } from '../../api/http'
@@ -20,8 +22,56 @@ watch(
     nickname.value = value
   },
 )
+const picker = ref(null)
+const preview = ref('')
+const preparing = ref(false)
+let file,
+  disposed = false
+function clearPreview() {
+  if (preview.value) URL.revokeObjectURL(preview.value)
+  file = null
+  preview.value = ''
+  error.value = success.value = ''
+}
+onBeforeUnmount(() => {
+  disposed = true
+  clearPreview()
+})
+async function choose(event) {
+  const selected = event.target.files[0]
+  if (!selected) return
+  event.target.value = ''
+  clearPreview()
+  preparing.value = true
+  try {
+    const prepared = await prepareAvatar(selected)
+    if (disposed) return
+    file = prepared
+    preview.value = URL.createObjectURL(file)
+  } catch (e) {
+    error.value = e.message === 'AVATAR_TOO_LARGE' ? e.message : 'AVATAR_INVALID'
+  } finally {
+    preparing.value = false
+  }
+}
+async function upload() {
+  if (!file) return
+  const data = new FormData()
+  data.append('file', file)
+  await run(async () => {
+    auth.user = (await http.post('/account/avatar', data)).data
+    clearPreview()
+  }, 'avatar.saved')
+}
+async function reset() {
+  const action = t('avatar.reset')
+  if (!(await confirmAction(t('avatar.confirmReset'), { title: action, confirmText: action }))) return
+  await run(async () => {
+    auth.user = (await http.delete('/account/avatar')).data
+  }, 'avatar.restored')
+}
 async function save() {
-  if (actionBusy.value) return
+  if (actionBusy.value || preview.value || preparing.value) return
   if (!nickname.value.trim()) {
     error.value = 'VALIDATION_ERROR'
     success.value = ''
@@ -47,10 +97,27 @@ async function save() {
     />
     <LSectionCard class="ly-account-form-card">
       <div class="ly-profile-preview">
-        <img :src="user.avatar" :alt="t('account.avatar')" />
+        <img :src="preview || user.avatar" :alt="t(preview ? 'avatar.preview' : 'account.avatar')" />
         <div>
           <strong>{{ nickname || user.nickname }}</strong><span>{{ user.email }}</span>
-          <small>{{ t('account.avatarNote') }}</small>
+          <small>{{ t('avatar.hint') }}</small>
+          <input ref="picker" hidden type="file" accept="image/png,image/jpeg,image/webp" @change="choose" />
+          <div class="ly-avatar-actions">
+            <template v-if="preview">
+              <el-button type="primary" :loading="actionBusy" @click="upload">{{
+                t('avatar.confirm')
+              }}</el-button>
+              <el-button :disabled="actionBusy" @click="clearPreview">{{ t('common.cancel') }}</el-button>
+            </template>
+            <template v-else>
+              <el-button :disabled="actionBusy" :loading="preparing" @click="picker.click()">{{
+                t('avatar.upload')
+              }}</el-button>
+              <el-button v-if="user.hasCustomAvatar" :disabled="actionBusy || preparing" @click="reset">{{
+                t('avatar.reset')
+              }}</el-button>
+            </template>
+          </div>
         </div>
       </div>
       <TaskNotice :error="error" :success="success" />
@@ -85,8 +152,7 @@ async function save() {
           <el-button
             native-type="submit"
             class="primary-button ly-account-primary"
-            :loading="actionBusy"
-            :disabled="actionBusy"
+            :disabled="actionBusy || preparing || !!preview"
             >{{ t('account.saveProfile') }}<el-icon v-if="!actionBusy" aria-hidden="true"><Check /></el-icon
           ></el-button>
         </div>
@@ -104,9 +170,20 @@ async function save() {
   margin-bottom: 24px;
   padding-bottom: 24px;
 }
+.ly-avatar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 5px;
+}
+.ly-avatar-actions .el-button {
+  margin: 0;
+}
 .ly-profile-preview img {
-  width: 56px;
-  height: 56px;
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  background: var(--ly-bg-subtle);
   flex: 0 0 auto;
   border-radius: var(--ly-radius-lg);
 }
@@ -119,7 +196,7 @@ async function save() {
 .ly-profile-preview strong {
   font-size: 17px;
 }
-.ly-profile-preview span {
+.ly-profile-preview > div > span {
   color: var(--ly-text-secondary);
   font-size: 12px;
 }

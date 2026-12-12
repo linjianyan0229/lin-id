@@ -58,7 +58,7 @@ Turnstile 默认关闭且不发外网请求。使用对应站点 Site Key 与 Se
     npm run test:e2e
     ./server/mvnw.ps1 -q verify
 
-dist/ 作为静态资源发布，server/target/linyan-id-0.1.0.jar 作为 Java 服务发布。Nginx 示例见 infra/nginx.conf。SPA 页面回落 index.html，协议端点和业务接口代理到 Java；令牌、授权、用户信息、登录和管理响应不得被代理缓存。HTTPS、HSTS、响应大小与基础限流在网关实施。健康探针只暴露 UP/DOWN，不公开细节。私钥和日志目录只授予服务账号必要权限。
+dist/ 作为静态资源发布，server/target/linyan-id-0.2.0.jar 作为 Java 服务发布。Nginx 示例见 infra/nginx.conf。SPA 页面回落 index.html，协议端点和业务接口代理到 Java；令牌、授权、用户信息、登录和管理响应不得被代理缓存。HTTPS、HSTS、响应大小与基础限流在网关实施。健康探针只暴露 UP/DOWN，不公开细节。私钥和日志目录只授予服务账号必要权限。
 
 发布先备份数据库和签名密钥，再执行向前兼容迁移，部署兼容的应用包，执行健康检查和真实流程验收。Flyway 自动迁移；禁止修改已经执行的迁移。失败时停止新应用、保存日志，评估前向修复；不要直接回退已执行的数据库结构。保留旧版本应用包，仅在数据结构兼容时切回。
 
@@ -120,3 +120,10 @@ PostgreSQL 客户端通过 PGHOST、PGPORT、PGDATABASE、PGUSER、PGPASSFILE �
 infra/linyan-id.service、linyan-backup.service、linyan-backup.timer 与 backup.sh 提供可编辑模板，未安装到任何目标主机。服务配置示例为 infra/server.env.example；仅在受控目录填写凭据。安装前创建独立服务账号、日志目录、配置文件权限，备份账号须有数据库只读备份权限与密钥读取权限；BACKUP_DIR 必须指向受控加密存储，PGPASSFILE 权限 0600，备份目录不可在网站静态根目录下。
 
 backup.sh 按 UTC 时间建立独立备份目录，保存数据库、密钥环和待启用私钥，生成校验和，不自动删除既有备份。timer 每日 UTC 02:30 执行并补跑错过任务。复制脚本后赋予执行权限，再由主机管理员安装 unit、配置备份存储及监控任务结果。目标环境需实际验证 systemd、Nginx、TLS、SMTP 和备份存储，当前仅本地恢复演练已通过。
+
+## V5 头像、服务状态和公告
+
+- 升级前备份数据库，启动时由 Flyway 增量创建 user_avatar、service_status_sample 和 announcement，保留 V1–V4。头像字节随数据库备份；按 5 MiB/自定义头像上限预留容量。Nginx 示例使用 `client_max_body_size 10m;`，其他入口也要为 multipart 留余量。Spring 文件/请求限制为 6/8 MB，业务层仍分别限制头像 5 MiB、应用图标 256 KiB。公开头像路径保留应用缓存头，其余 API 不缓存。
+- 打开 /status 检查采样时间。服务就绪采样一次，之后按 id.status.probe-interval-ms（默认 60000 ms）固定延迟执行，每小时清除超过 30 天的采样。按默认频率每实例约 43200 条/月；多实例会各自采样。内存缓存按范围保留 15 秒。数据库不可写期间，本实例暂存至多 43200 条待写样本，恢复后补写；进程退出会丢失未写样本。停机未采样区间不算成功。
+- 数据库查询达到 500 ms 为降级；认证检测会话表，OIDC 检查签名环与客户端表。SMTP 探针使用当前生效主机和端口，TCP 连接超时 2 秒，不发信；连接失败或近 15 分钟最近两次投递均失败则降级。Turnstile 未启用不计故障；启用时近 15 分钟出现上游不可用才降级。公开响应只包含状态、统计和时间，禁止输出地址、账号、密钥及异常堆栈。该看板依赖应用本身，不能替代外部可用性监控。
+- 在 /admin/announcements 设置投放位置、级别、时间窗和是否允许关闭。页面显示浏览器本地时间，按 UTC 提交。客户端按公告 ID 和更新时间记住关闭选择，重新编辑后恢复展示。紧急撤回可直接下线；其他已打开的可见页面通常在 20 秒内同步。

@@ -24,7 +24,10 @@ const scopeIcons = { openid: Key, profile: User, email: Message }
 const scopeKeys = { openid: 'identity', profile: 'profile', email: 'email' }
 // The authorization server can omit openid from the optional consent query.
 const scopes = computed(() => (request.value ? [...new Set(['openid', ...request.value.scopes])] : []))
-const scopeTitle = (scope) => t('consent.' + (scopeKeys[scope] || 'identity'))
+const scopeTitle = (scope) =>
+  scope === 'profile' && auth.user?.hasCustomAvatar
+    ? t('consent.customProfile')
+    : t('consent.' + (scopeKeys[scope] || 'identity'))
 
 onBeforeUnmount(() => reads.abort())
 onMounted(async () => {

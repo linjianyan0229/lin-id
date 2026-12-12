@@ -25,8 +25,11 @@ public class ApiErrors {
   }
 
   @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
-  ResponseEntity<?> uploadTooLarge(Exception e, HttpServletRequest req) {
-    return ResponseEntity.badRequest().body(body("ICON_TOO_LARGE", req));
+  ResponseEntity<?> uploadTooLarge(
+      org.springframework.web.multipart.MaxUploadSizeExceededException e, HttpServletRequest req) {
+    String code =
+        req.getRequestURI().contains("/account/avatar") ? "AVATAR_TOO_LARGE" : "ICON_TOO_LARGE";
+    return ResponseEntity.badRequest().body(body(code, req));
   }
 
   @ExceptionHandler({

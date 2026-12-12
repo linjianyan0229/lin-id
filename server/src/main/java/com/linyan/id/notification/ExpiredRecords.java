@@ -15,6 +15,7 @@ public class ExpiredRecords {
   @Scheduled(fixedDelay = 3600000)
   public void clean() {
     db.update("delete from verification_token where expires_at<now()");
+    db.update("delete from service_status_sample where sampled_at < now() - interval '30 days'");
     db.update("delete from rate_limit where expires_at<now()");
     db.update("delete from audit_event where created_at<now()-interval '180 days'");
   }

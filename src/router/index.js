@@ -10,6 +10,11 @@ export const router = createRouter({
       meta: { titleKey: 'page.' + name, layout: 'auth' },
     })),
     {
+      path: '/status',
+      component: () => import('../views/StatusView.vue'),
+      meta: { titleKey: 'page.status', layout: 'centered', wide: true },
+    },
+    {
       path: '/consent',
       component: () => import('../views/ConsentView.vue'),
       meta: { auth: true, titleKey: 'page.consent', layout: 'centered' },
@@ -20,7 +25,7 @@ export const router = createRouter({
       meta: { auth: true, titleKey: 'page.account', layout: 'workspace', workspace: 'account' },
     },
     {
-      path: '/admin/:section(users|applications|audit|settings)',
+      path: '/admin/:section(users|applications|audit|announcements|settings)',
       component: () => import('../views/AdminView.vue'),
       meta: { auth: true, admin: true, titleKey: 'page.admin', layout: 'workspace', workspace: 'admin' },
     },

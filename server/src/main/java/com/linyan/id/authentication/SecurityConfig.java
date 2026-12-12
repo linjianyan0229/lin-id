@@ -27,6 +27,7 @@ import org.springframework.security.oauth2.server.authorization.authentication.*
 import org.springframework.security.oauth2.server.authorization.client.*;
 import org.springframework.security.oauth2.server.authorization.config.annotation.web.configuration.OAuth2AuthorizationServerConfiguration;
 import org.springframework.security.oauth2.server.authorization.config.annotation.web.configurers.OAuth2AuthorizationServerConfigurer;
+import org.springframework.security.oauth2.server.authorization.context.AuthorizationServerContextHolder;
 import org.springframework.security.oauth2.server.authorization.settings.AuthorizationServerSettings;
 import org.springframework.security.oauth2.server.authorization.token.*;
 import org.springframework.security.web.*;
@@ -201,12 +202,16 @@ public class SecurityConfig {
                                               .getScopes()
                                               .contains("profile")) {
                                             info.put("name", user.get("nickname"));
+                                            var issuerContext =
+                                                AuthorizationServerContextHolder.getContext();
                                             info.put(
                                                 "picture",
-                                                ctx.getAuthorization()
-                                                    .getAccessToken()
-                                                    .getClaims()
-                                                    .get("picture"));
+                                                issuerContext != null
+                                                        && issuerContext.getIssuer() != null
+                                                    ? issuerContext.getIssuer() + user.get("avatar")
+                                                    : a.getAccessToken()
+                                                        .getClaims()
+                                                        .get("picture"));
                                           }
                                           if (a.getAccessToken()
                                               .getToken()

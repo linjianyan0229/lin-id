@@ -13,11 +13,13 @@ import org.springframework.http.*;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/v1")
 public class AccountController {
   private final Accounts accounts;
+  private final AvatarService avatars;
   private final RateLimits limits;
   private final SessionService sessions;
   private final JdbcTemplate db;
@@ -27,6 +29,7 @@ public class AccountController {
 
   public AccountController(
       Accounts a,
+      AvatarService avatars,
       RateLimits l,
       SessionService s,
       JdbcTemplate db,
@@ -34,6 +37,7 @@ public class AccountController {
       com.linyan.id.settings.SystemSettingsService settings,
       com.linyan.id.authentication.TurnstileService turnstile) {
     accounts = a;
+    this.avatars = avatars;
     limits = l;
     sessions = s;
     this.db = db;
@@ -161,9 +165,34 @@ public class AccountController {
         p.getName());
   }
 
-  @GetMapping(value = "/avatar/{id}", produces = "image/svg+xml")
+  @PostMapping("/account/avatar")
+  public Object uploadAvatar(Principal p, @RequestParam(required = false) MultipartFile file) {
+    accounts.requireActive(p.getName(), false);
+    limits.hit("avatar:" + p.getName(), 20, 3600);
+    avatars.upload(p.getName(), file);
+    return accounts.get(p.getName());
+  }
+
+  @DeleteMapping("/account/avatar")
+  public Object resetAvatar(Principal p) {
+    accounts.requireActive(p.getName(), false);
+    avatars.reset(p.getName());
+    return accounts.get(p.getName());
+  }
+
+  @GetMapping("/avatar/{id}")
   public ResponseEntity<byte[]> avatar(@PathVariable String id) {
     if (!id.matches("[a-f0-9-]{36}")) throw new ApiException(404, "NOT_FOUND");
+    var response =
+        ResponseEntity.ok()
+            .header("X-Content-Type-Options", "nosniff")
+            .header("Content-Security-Policy", "default-src 'none'")
+            .cacheControl(CacheControl.maxAge(java.time.Duration.ofDays(1)).cachePublic());
+    var custom = avatars.load(id);
+    if (custom.isPresent()) {
+      var data = custom.get();
+      return response.contentType(MediaType.parseMediaType(data.contentType())).body(data.bytes());
+    }
     String letter = id.substring(0, 2).toUpperCase(Locale.ROOT);
     String svg =
         "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96' width='96' height='96'>"
@@ -178,8 +207,8 @@ public class AccountController {
             + " font-weight='600' font-size='30' letter-spacing='1.5' fill='#F3F6FA'>"
             + letter
             + "</text></svg>";
-    return ResponseEntity.ok()
-        .cacheControl(CacheControl.maxAge(java.time.Duration.ofDays(1)))
+    return response
+        .contentType(MediaType.parseMediaType("image/svg+xml"))
         .body(svg.getBytes(StandardCharsets.UTF_8));
   }
 }

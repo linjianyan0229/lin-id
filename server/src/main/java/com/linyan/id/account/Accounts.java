@@ -75,11 +75,12 @@ public class Accounts implements UserDetailsService {
     var rows =
         db.queryForList(
             "select u.id,u.nickname,u.status,u.role,u.locale,u.created_at,e.normalized"
-                + " email,e.verified from id_user u join identity_email e on e.user_id=u.id where"
-                + " u.id=?",
+                + " email,e.verified,a.updated_at from id_user u join identity_email e on"
+                + " e.user_id=u.id left join user_avatar a on a.user_id=u.id where u.id=?",
             id);
     if (rows.isEmpty()) throw new ApiException(404, "NOT_FOUND");
     var r = rows.get(0);
+    var version = (java.sql.Timestamp) r.get("updated_at");
     return Map.of(
         "id",
         r.get("id"),
@@ -98,7 +99,9 @@ public class Accounts implements UserDetailsService {
         "createdAt",
         ((java.sql.Timestamp) r.get("created_at")).toInstant().toString(),
         "avatar",
-        "/api/v1/avatar/" + r.get("id"));
+        "/api/v1/avatar/" + id + (version == null ? "" : "?v=" + version.getTime()),
+        "hasCustomAvatar",
+        version != null);
   }
 
   public void requireActive(String id, boolean verified) {
@@ -168,7 +171,13 @@ public class Accounts implements UserDetailsService {
         purpose,
         java.sql.Timestamp.from(
             Instant.now().plusSeconds("VERIFY".equals(purpose) ? 86400 : 1800)));
-    mail.send((String) u.get("email"), purpose, token, (String) u.get("locale"));
+    try {
+      mail.send((String) u.get("email"), purpose, token, (String) u.get("locale"));
+      audit.record(id, id, "MAIL_SENT", "SUCCESS");
+    } catch (ApiException e) {
+      audit.mailFailed(id);
+      throw e;
+    }
   }
 
   @Transactional
@@ -185,7 +194,7 @@ public class Accounts implements UserDetailsService {
       try {
         issue(ids.get(0), purpose);
       } catch (ApiException e) {
-        audit.record(ids.get(0), ids.get(0), "MAIL_FAILED", "FAILURE");
+        // Failure was recorded by issue(); keep the public response uniform.
       }
     }
   }

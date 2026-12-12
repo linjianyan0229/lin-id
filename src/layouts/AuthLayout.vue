@@ -1,6 +1,7 @@
 <script setup>
 import { useI18n } from 'vue-i18n'
-import { ArrowRight } from '@element-plus/icons-vue'
+import LAnnouncementBar from '../components/common/LAnnouncementBar.vue'
+import { ArrowRight, DataLine } from '@element-plus/icons-vue'
 import { useAuth } from '../stores/auth'
 import LBrandMark from '../components/common/LBrandMark.vue'
 import LPreferences from '../components/common/LPreferences.vue'
@@ -47,9 +48,14 @@ const auth = useAuth()
         </div>
       </header>
       <main id="main-content" class="ly-auth-content" tabindex="-1">
-        <div class="ly-auth-form-container"><slot /></div>
+        <div class="ly-auth-form-container"><LAnnouncementBar placement="AUTH" /><slot /></div>
       </main>
-      <footer class="ly-layout-footer">© {{ new Date().getFullYear() }} {{ t('brand') }}</footer>
+      <footer class="ly-layout-footer">
+        © {{ new Date().getFullYear() }} {{ t('brand')
+        }}<router-link class="ly-status-link" to="/status"
+          ><el-icon aria-hidden="true"><DataLine /></el-icon>{{ t('page.status') }}</router-link
+        >
+      </footer>
     </div>
   </div>
 </template>

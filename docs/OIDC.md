@@ -15,7 +15,7 @@
 | 授权码 / Access Token / Refresh Token | 2分钟 / 5分钟 / 7天 |
 | 平台会话 | 空闲30分钟；正式 Secure、HttpOnly、SameSite=Lax |
 
-openid 提供 sub；profile 提供 name 与 picture；email 提供 email 与 email_verified。ID Token 用于登录身份，Access Token 用于 UserInfo 等资源接口。只请求所需范围，校验最终 scope，不推定请求过就一定获准。示例与回归使用成熟 openid-client，校验 state、PKCE、nonce、签名、issuer、audience、有效期及 UserInfo sub 一致性。
+openid 提供 sub；profile 提供 name 与 picture（绝对 URL，自定义头像含版本参数；已签发令牌的声明不变，重新请求 UserInfo 可取得最新头像）；email 提供 email 与 email_verified。ID Token 用于登录身份，Access Token 用于 UserInfo 等资源接口。只请求所需范围，校验最终 scope，不推定请求过就一定获准。示例与回归使用成熟 openid-client，校验 state、PKCE、nonce、签名、issuer、audience、有效期及 UserInfo sub 一致性。
 
 浏览器先访问授权端点，需要时进入平台登录；成功后完整导航回框架保存的授权请求，不能用 SPA 路由替代协议导航。未验证邮箱不能授权；应用名及资料范围由服务端提供。新增范围要求重新确认。拒绝返回 access_denied 并保持原 state，不能据此建立应用会话。
 
