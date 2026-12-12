@@ -1,0 +1,8 @@
+**
+!dist/
+!dist/**
+!infra/
+!infra/nginx.conf
+!server/
+!server/target/
+!server/target/linyan-id-*.jar

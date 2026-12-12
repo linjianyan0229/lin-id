@@ -1,0 +1,26 @@
+services:
+  api:
+    image: ghcr.io/linjianyan0229/lin-id:${LIN_ID_VERSION:-0.1.0}
+    env_file: ./server.env
+    environment:
+      ID_ORIGIN: https://${ID_DOMAIN:?Set ID_DOMAIN in .env}
+      ID_ISSUER: https://${ID_DOMAIN:?Set ID_DOMAIN in .env}
+      ID_KEY_PATH: /etc/linyan/signing.jwk
+    volumes:
+      - ./signing.jwk:/etc/linyan/signing.jwk:ro
+      - logs:/var/log/linyan
+    ports:
+      - '80:80'
+      - '443:443'
+    restart: unless-stopped
+  web:
+    image: ghcr.io/linjianyan0229/lin-id-web:${LIN_ID_VERSION:-0.1.0}
+    # Keep Java on loopback; only Nginx exposes HTTP and HTTPS.
+    network_mode: service:api
+    environment:
+      ID_DOMAIN: ${ID_DOMAIN:?Set ID_DOMAIN in .env}
+    volumes:
+      - ./tls:/etc/linyan/tls:ro
+    restart: unless-stopped
+volumes:
+  logs:

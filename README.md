@@ -57,3 +57,34 @@
 - [业务 API](docs/API.md)与[OIDC 接入](docs/OIDC.md)
 - [运行、部署、备份与密钥轮换](docs/RUNBOOK.md)
 - [验收结果与目标环境待办](docs/ACCEPTANCE.md)
+
+## Docker
+
+从 [Releases](https://github.com/linjianyan0229/lin-id/releases) 下载同一版本的部署包、Docker 离线包和 `SHA256SUMS`。离线包包含 Linux AMD64 的 Java 和 Nginx 两个镜像，不包含数据库、证书或密钥。下例在 Linux 上使用 Docker Compose v2：
+
+```sh
+sha256sum --check --ignore-missing SHA256SUMS
+tar -xzf lin-id-deploy-0.1.0.tar.gz
+docker load -i lin-id-docker-0.1.0-linux-amd64.tar.gz
+printf 'ID_DOMAIN=id.example.com\nLIN_ID_VERSION=0.1.0\n' > .env
+cp infra/server.env.example server.env
+chmod 600 server.env
+```
+
+- 将 `.env` 中的 `ID_DOMAIN` 改为实际域名（不含协议、端口或路径），将对应的证书链和私钥放在 `tls/fullchain.pem`、`tls/privkey.pem`。
+- 在 `server.env` 填写容器可访问的外部 PostgreSQL 17 地址（不要用 `127.0.0.1`）、数据库账号、SMTP 认证信息、发件地址与独立的 `ID_SETTINGS_KEY`（32 字节随机值的 Base64）。Compose 根据域名设置 issuer、origin，并覆盖签名文件路径。
+- 新部署用 Node.js 22 执行 `node scripts/signing-keys.js init signing.jwk`；升级时沿用原有签名文件和设置密钥。确保容器 UID 10001 可读签名文件，例如 `sudo chown 10001:10001 signing.jwk && sudo chmod 600 signing.jwk`。密钥应独立备份，切勿提交。
+- 首次引导管理员见[运行手册](docs/RUNBOOK.md#正式管理员首次引导)。在受控终端临时设置 `ADMIN_EMAIL`、`ADMIN_PASSWORD` 后执行 `docker compose run --rm -e SPRING_PROFILES_ACTIVE=prod,bootstrap -e ADMIN_EMAIL -e ADMIN_PASSWORD api`，完成后立即清除这两个变量。
+
+```sh
+docker compose up -d --pull never
+docker compose ps
+curl -fsS https://id.example.com/actuator/health  # 改成实际域名
+```
+
+两个容器共享网络，只有 Nginx 对外提供 80/443，Java 仅监听回环地址。源码构建时，先按上文生成 `dist/` 和 `server/target/linyan-id-0.1.0.jar`，再运行：
+
+```sh
+docker build --target api -t ghcr.io/linjianyan0229/lin-id:0.1.0 .
+docker build --target web -t ghcr.io/linjianyan0229/lin-id-web:0.1.0 .
+```
