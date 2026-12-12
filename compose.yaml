@@ -1,6 +1,6 @@
 services:
   api:
-    image: ghcr.io/linjianyan0229/lin-id:${LIN_ID_VERSION:-0.2.0}
+    image: ghcr.io/linjianyan0229/lin-id:${LIN_ID_VERSION:-0.2.1}
     env_file: ./server.env
     environment:
       ID_ORIGIN: https://${ID_DOMAIN:?Set ID_DOMAIN in .env}
@@ -14,7 +14,7 @@ services:
       - '443:443'
     restart: unless-stopped
   web:
-    image: ghcr.io/linjianyan0229/lin-id-web:${LIN_ID_VERSION:-0.2.0}
+    image: ghcr.io/linjianyan0229/lin-id-web:${LIN_ID_VERSION:-0.2.1}
     # Keep Java on loopback; only Nginx exposes HTTP and HTTPS.
     network_mode: service:api
     environment:

@@ -35,12 +35,14 @@ function list(placement) {
   if (cache.has(placement)) return cache.get(placement)
   const entry = {
     items: shallowRef([]),
+    state: ref('loading'),
     expires: 0,
     active: 0,
     async refresh() {
       if (Date.now() < entry.expires || (entry.controller && !entry.controller.signal.aborted)) return
       const controller = new AbortController()
       entry.controller = controller
+      if (entry.state.value === 'failed') entry.state.value = 'loading'
       try {
         const { data } = await http.get('/announcements', {
           params: { placement },
@@ -48,10 +50,14 @@ function list(placement) {
         })
         if (!controller.signal.aborted) {
           entry.items.value = data
+          entry.state.value = 'ready'
           entry.expires = Date.now() + 15000
         }
       } catch {
-        if (!controller.signal.aborted) entry.items.value = []
+        if (!controller.signal.aborted) {
+          entry.items.value = []
+          entry.state.value = 'failed'
+        }
       } finally {
         if (entry.controller === controller) entry.controller = null
       }
@@ -84,12 +90,11 @@ export function useAnnouncements(placement) {
     document.removeEventListener('visibilitychange', refresh)
     window.removeEventListener('storage', sync)
   })
-  const visibleItems = computed(() =>
-    entry.items.value.filter(
-      (item) =>
-        (!item.endsAt || Date.parse(item.endsAt) > now.value) &&
-        (!item.dismissible || !dismissed.value.includes(version(item))),
-    ),
+  const activeItems = computed(() =>
+    entry.items.value.filter((item) => !item.endsAt || Date.parse(item.endsAt) > now.value),
   )
-  return { visibleItems, dismiss }
+  const visibleItems = computed(() =>
+    activeItems.value.filter((item) => !item.dismissible || !dismissed.value.includes(version(item))),
+  )
+  return { activeItems, visibleItems, dismiss, state: entry.state, refresh }
 }

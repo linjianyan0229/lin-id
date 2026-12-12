@@ -18,6 +18,7 @@ import {
 import { useAuth } from '../stores/auth'
 import LBrandMark from '../components/common/LBrandMark.vue'
 import LAnnouncementBar from '../components/common/LAnnouncementBar.vue'
+import LAnnouncementButton from '../components/common/LAnnouncementButton.vue'
 import LPreferences from '../components/common/LPreferences.vue'
 import LLogoutButton from '../components/common/LLogoutButton.vue'
 
@@ -102,7 +103,11 @@ const sectionTitle = computed(() =>
           <span>{{ workspaceTitle }}</span><span aria-hidden="true">/</span>
           <span aria-current="page">{{ sectionTitle }}</span>
         </nav>
-        <div class="ly-toolbar-actions"><LPreferences compact /><LLogoutButton /></div>
+        <div class="ly-toolbar-actions">
+          <LAnnouncementButton v-if="!isAdmin" />
+          <LPreferences compact />
+          <LLogoutButton />
+        </div>
       </header>
       <main id="main-content" class="ly-workspace-content" tabindex="-1">
         <LAnnouncementBar placement="WORKSPACE" /><slot />

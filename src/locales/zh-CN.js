@@ -50,6 +50,9 @@ export const zhCN = {
   },
   announcements: {
     heading: '系统公告',
+    button: '公告',
+    noActive: '暂无公告',
+    loadFailed: '公告加载失败',
     pinned: '置顶',
     details: '查看详情',
     dismiss: '关闭公告：{title}',

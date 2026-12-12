@@ -39,7 +39,7 @@ async function execute(command, args, env = pgEnv) {
 }
 async function start(database) {
   log = await fs.open(path.join(directory, 'server-' + database + '-' + Date.now() + '.log'), 'a')
-  server = spawn('java', ['-jar', 'target/linyan-id-0.2.0.jar'], {
+  server = spawn('java', ['-jar', 'target/linyan-id-0.2.1.jar'], {
     cwd: path.resolve('server'),
     env: {
       ...process.env,

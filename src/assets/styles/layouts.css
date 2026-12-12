@@ -34,6 +34,7 @@
   gap: 4px;
 }
 .ly-preferences .ly-dropdown-trigger,
+.ly-announcement-button,
 .ly-logout-button {
   --el-button-bg-color: transparent;
   --el-button-text-color: var(--ly-text-secondary);
@@ -46,6 +47,7 @@
   padding-inline: 10px;
   font-size: 12px;
 }
+.ly-announcement-button > span,
 .ly-logout-button > span {
   gap: 8px;
 }
@@ -500,6 +502,7 @@
     gap: 2px;
   }
   .ly-preferences .ly-dropdown-label,
+  .ly-announcement-label,
   .ly-logout-label,
   .ly-account-return > span {
     display: none;
@@ -511,9 +514,11 @@
   .ly-preferences .ly-dropdown-trigger > span {
     gap: 4px;
   }
+  .ly-announcement-button .el-icon,
   .ly-preferences .ly-dropdown-trigger .el-icon {
     font-size: 16px;
   }
+  .ly-announcement-button,
   .ly-logout-button {
     width: 34px;
     height: 34px;

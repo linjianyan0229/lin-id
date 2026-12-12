@@ -34,7 +34,7 @@ function start(cmd, args, cwd = process.cwd(), extra = {}) {
   children.push(c)
   return c
 }
-start('java', ['-jar', 'target/linyan-id-0.2.0.jar'], path.resolve('server'))
+start('java', ['-jar', 'target/linyan-id-0.2.1.jar'], path.resolve('server'))
 start('node', ['node_modules/vite/bin/vite.js'])
 for (let i = 0; i < 40; i++) {
   try {

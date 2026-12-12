@@ -50,6 +50,9 @@ export const enUS = {
   },
   announcements: {
     heading: 'Announcements',
+    button: 'Announcements',
+    noActive: 'No current announcements',
+    loadFailed: 'Could not load announcements',
     pinned: 'Pinned',
     details: 'Details',
     dismiss: 'Dismiss announcement: {title}',

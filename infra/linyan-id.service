@@ -8,7 +8,7 @@ User=linyan
 Group=linyan
 WorkingDirectory=/opt/linyan/server
 EnvironmentFile=/etc/linyan/server.env
-ExecStart=/usr/bin/java -jar /opt/linyan/server/linyan-id-0.2.0.jar --spring.profiles.active=prod
+ExecStart=/usr/bin/java -jar /opt/linyan/server/linyan-id-0.2.1.jar --spring.profiles.active=prod
 Restart=on-failure
 RestartSec=5
 UMask=0077
