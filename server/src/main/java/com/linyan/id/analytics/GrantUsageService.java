@@ -10,9 +10,11 @@ import org.springframework.stereotype.Service;
 @Service
 public class GrantUsageService {
   private final JdbcTemplate db;
+  private final TimeZones timeZones;
 
-  public GrantUsageService(JdbcTemplate db) {
+  public GrantUsageService(JdbcTemplate db, TimeZones timeZones) {
     this.db = db;
+    this.timeZones = timeZones;
   }
 
   public record AppUsage(
@@ -52,7 +54,7 @@ public class GrantUsageService {
           case "90d" -> 90;
           default -> throw new ApiException(400, "VALIDATION_ERROR");
         };
-    var zone = TimeZones.resolve(tz);
+    var zone = timeZones.resolve(tz);
     var today = LocalDate.now(zone);
     var start = today.minusDays(days - 1);
     var from = Timestamp.from(start.atStartOfDay(zone).toInstant());
@@ -121,7 +123,7 @@ public class GrantUsageService {
                       rs.getLong("token_issued"),
                       rs.getLong("userinfo_reads")));
             },
-        TimeZones.sqlId(zone),
+        timeZones.sqlId(zone),
         userId,
         from,
         until,

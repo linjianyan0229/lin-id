@@ -119,7 +119,7 @@
 
 ## 应用访问频率与用户量热力图（V6）
 
-以下查询均使用平台会话鉴权。无会话返回 401，普通用户请求管理员热力图返回 403。非法 range、mode、metric 返回 400 VALIDATION_ERROR。tz 接受长度不超过 64 的 Java ZoneId 时区标识，推荐 IANA 名称，例如 Asia/Shanghai。空白、过长或非法值安全回退 UTC。时间窗按目标时区的自然日计算，截止查询时刻，未来记录不参与统计。
+以下查询均使用平台会话鉴权。无会话返回 401，普通用户请求管理员热力图返回 403。非法 range、mode、metric 返回 400 VALIDATION_ERROR。tz 接受长度不超过 64 的 Java ZoneId 时区标识，推荐 IANA 名称，例如 Asia/Shanghai。若 PostgreSQL 不支持指定的时区别名，优先使用时区规则完全相同的可用名称分组，响应仍保留请求的时区。无等价名称、空白、过长或非法值均回退 UTC。时间窗按目标时区的自然日计算，截止查询时刻，未来记录不参与统计。
 
 ### GET /account/grants/usage
 

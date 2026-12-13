@@ -17,10 +17,12 @@ public class AdminAnalyticsService {
       union all select user_id, created_at ts from app_access_event
       """;
   private final JdbcTemplate db;
+  private final TimeZones timeZones;
   private final Map<String, CachedHeatmap> cache = new LinkedHashMap<>();
 
-  public AdminAnalyticsService(JdbcTemplate db) {
+  public AdminAnalyticsService(JdbcTemplate db, TimeZones timeZones) {
     this.db = db;
+    this.timeZones = timeZones;
   }
 
   public record CalendarCell(LocalDate date, int weekday, long value, int level) {}
@@ -56,7 +58,7 @@ public class AdminAnalyticsService {
       throw new ApiException(400, "VALIDATION_ERROR");
     var ranges = mode.equals("calendar") ? Set.of("12w", "26w", "52w") : Set.of("30d", "90d");
     if (!ranges.contains(range)) throw new ApiException(400, "VALIDATION_ERROR");
-    var zone = TimeZones.resolve(tz);
+    var zone = timeZones.resolve(tz);
     var today = LocalDate.now(zone);
     var now = Instant.now();
     String key = String.join("|", mode, metric, range, TimeZones.id(zone), today.toString());
@@ -74,7 +76,7 @@ public class AdminAnalyticsService {
     String source =
         metric.equals("new") ? "select id user_id, created_at ts from id_user" : ACTIVITY;
     String count = metric.equals("active") ? "count(distinct user_id)" : "count(*)";
-    String sqlZone = TimeZones.sqlId(zone);
+    String sqlZone = timeZones.sqlId(zone);
     Map<LocalDate, Long> dates = new HashMap<>();
     Map<Integer, Long> hours = new HashMap<>();
     if (mode.equals("calendar")) {
