@@ -11,12 +11,15 @@ import LSectionCard from '../common/LSectionCard.vue'
 import LAppIcon from '../common/LAppIcon.vue'
 import LEmptyState from '../common/LEmptyState.vue'
 import TaskNotice from '../common/TaskNotice.vue'
+import GrantUsageChart from './GrantUsageChart.vue'
 
 defineProps({ grants: { type: Array, default: () => [] } })
 const emit = defineEmits(['revoked'])
-const { t } = useI18n()
+const { t, n } = useI18n()
 const { busy: actionBusy, error, success, run } = useTask()
 const pendingId = ref('')
+const selectedClientId = ref('')
+const usageRefreshKey = ref(0)
 const scopeKeys = { openid: 'identity', profile: 'profile', email: 'email' }
 function scopes(item) {
   return [
@@ -30,6 +33,9 @@ function scopes(item) {
 }
 function scopeTitle(scope) {
   return scopeKeys[scope] ? t('consent.' + scopeKeys[scope]) : scope
+}
+function cardCount(count) {
+  return t('grantsUsage.cardCount', { count: n(count) }, count)
 }
 async function revoke(item) {
   if (pendingId.value || actionBusy.value) return
@@ -45,6 +51,8 @@ async function revoke(item) {
     await run(async () => {
       await http.delete('/account/grants/' + encodeURIComponent(item.client_id))
       emit('revoked', item.client_id)
+      if (selectedClientId.value === item.client_id) selectedClientId.value = ''
+      usageRefreshKey.value++
     }, 'account.grantRevoked')
   } finally {
     pendingId.value = ''
@@ -56,11 +64,13 @@ async function revoke(item) {
   <div>
     <LPageHeader :eyebrow="t('brand')" :title="t('account.grants')" :description="t('account.grantsLead')" />
     <TaskNotice :error="error" :success="success" />
+    <GrantUsageChart v-model:selected-client-id="selectedClientId" :refresh-key="usageRefreshKey" />
     <div v-if="grants.length" class="ly-grants-grid">
       <LSectionCard
         v-for="item in grants"
         :key="item.client_id"
         class="ly-grant-card"
+        :class="{ 'is-focused': selectedClientId === item.client_id }"
         :data-client-id="item.client_id"
       >
         <div class="ly-grant-heading">
@@ -84,6 +94,21 @@ async function revoke(item) {
         <p class="ly-grant-date">
           <span>{{ t('account.grantedAt') }}</span>{{ formatDateTime(item.granted_at) }}
         </p>
+        <p class="ly-grant-date ly-grant-usage-summary">
+          <span>{{ cardCount(item.access_count_30d ?? 0) }}</span>
+          {{
+            item.last_accessed_at
+              ? t('grantsUsage.cardLast', { date: formatDateTime(item.last_accessed_at) })
+              : t('grantsUsage.noAccess')
+          }}
+        </p>
+        <el-button
+          link
+          class="ly-grant-focus"
+          :aria-pressed="selectedClientId === item.client_id"
+          @click="selectedClientId = selectedClientId === item.client_id ? '' : item.client_id"
+          >{{ t('grantsUsage.view') }}</el-button
+        >
         <template #footer
           ><el-button
             class="secondary-button ly-account-secondary"
@@ -112,6 +137,15 @@ async function revoke(item) {
 .ly-grant-card {
   display: flex;
   flex-direction: column;
+}
+.ly-grant-card.is-focused {
+  border-color: var(--ly-accent);
+}
+.ly-grant-card .ly-grant-focus {
+  width: auto;
+  justify-content: flex-start;
+  margin-top: 12px;
+  padding-inline: 0;
 }
 .ly-grant-card :deep(.ly-section-card-body) {
   flex: 1;
@@ -177,7 +211,7 @@ async function revoke(item) {
   color: var(--ly-text-muted);
   font-size: 10px;
 }
-.ly-grant-card .el-button {
+.ly-grant-card .ly-account-secondary {
   width: 100%;
 }
 </style>

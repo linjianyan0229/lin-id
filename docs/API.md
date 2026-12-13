@@ -19,7 +19,8 @@
 | GET | /account/sessions | 仅当前用户的会话 | 200 数组 |
 | DELETE | /account/sessions | 退出其他平台会话 | 204 |
 | DELETE | /account/sessions/{id} | 只能删除自己的会话 | 204 |
-| GET | /account/grants | 当前用户授权：client_id,client_name,authorities,granted_at | 200 数组 |
+| GET | /account/grants | 当前用户授权，含 client_id,client_name,authorities,granted_at,homepage_url,icon_updated_at，新增 access_count_30d,last_accessed_at | 200 数组 |
+| GET | /account/grants/usage | 当前用户访问频率，range=7d/30d/90d、可选 clientId、tz | 200 GrantUsageOverview |
 | DELETE | /account/grants/{clientId} | 撤销自己对此应用的授权及刷新资格 | 204 |
 | GET | /account/audit | 最近 50 项安全事件 | 200 数组 |
 | GET | /consent | clientId,scope 查询参数；当前授权请求的展示资料 | 200 |
@@ -36,6 +37,7 @@
 | 方法 | 路径 | 输入 / 返回 |
 | --- | --- | --- |
 | GET | /admin/users | q,page,size；分页搜索邮箱/昵称 |
+| GET | /admin/analytics/user-heatmap | 聚合用户量热力图，mode、metric、range、tz、refresh，契约见下文 |
 | GET | /admin/users/{id} | 用户详情 |
 | PATCH | /admin/users/{id}/status | status:ACTIVE或DISABLED,confirmed |
 | GET | /admin/applications | page,size；分页应用列表 |
@@ -114,3 +116,47 @@
 公告创建和编辑传 titleZh/titleEn（各最多 160 字符）、contentZh/contentEn（各最多 10000 字符，纯文本）、level（INFO/WARNING/MAINTENANCE/CRITICAL）、placement（ALL/AUTH/WORKSPACE/STATUS）、pinned、dismissible、active、可选 startsAt/endsAt（ISO 8601，含时区）及 confirmed:true。至少一种语言同时提供标题和正文，缺失字段镜像另一语言；开始时刻包含，结束时刻不包含，结束不晚于开始返回 400 ANNOUNCEMENT_WINDOW_INVALID。响应另含 id、createdAt、updatedAt、status。修改与上下线都会刷新 updatedAt，使旧版关闭记录失效。
 
 新增审计：AVATAR_UPDATED、AVATAR_RESET、STATUS_CHECKED、ANNOUNCEMENT_CREATED、ANNOUNCEMENT_UPDATED、ANNOUNCEMENT_STATUS、ANNOUNCEMENT_DELETED、MAIL_SENT、CAPTCHA_UNAVAILABLE。
+
+## 应用访问频率与用户量热力图（V6）
+
+以下查询均使用平台会话鉴权。无会话返回 401，普通用户请求管理员热力图返回 403。非法 range、mode、metric 返回 400 VALIDATION_ERROR。tz 接受长度不超过 64 的 Java ZoneId 时区标识，推荐 IANA 名称，例如 Asia/Shanghai。空白、过长或非法值安全回退 UTC。时间窗按目标时区的自然日计算，截止查询时刻，未来记录不参与统计。
+
+### GET /account/grants/usage
+
+range 默认 30d，支持 7d、30d、90d。clientId 可选，空值统计当前用户的全部应用。响应字段如下。
+
+| 字段 | 内容 |
+| --- | --- |
+| range, timezone, selectedClientId | 实际时间范围、解析后的时区、选中的应用 ID，未筛选为空字符串 |
+| summary | totalAccesses、tokenIssued、userInfoReads、activeDays、topClientId、topClientName、lastAccessedAt |
+| apps | clientId、clientName、iconUrl、total、tokenIssued、userInfoReads、lastAccessedAt、granted |
+| daily | date（YYYY-MM-DD）、total、tokenIssued、userInfoReads |
+
+daily 按日期升序固定返回 7、30 或 90 个自然日，无事件日的三个计数均为 0。仅记录 ACCESS_TOKEN 签发的 TOKEN_ISSUED 与成功读取资料的 USERINFO，同时签发 ID Token 不重复计数。周期内最近访问返回 UTC ISO 8601 时间点，无记录为 null。无最常访问应用时 topClientId、topClientName 为空字符串。
+
+apps 包含当前时间窗内有记录的应用及目前仍授权但访问为 0 的应用，按 total 降序、clientName 升序、clientId 升序排序。clientId 筛选只影响 summary 和 daily，apps 保留完整列表。撤销后历史访问仍计入，granted 为 false。已删除客户端使用原 clientId 作为名称，iconUrl 为空。数据始终限制到当前会话用户，其他账号的记录不参与任何返回值。
+
+GET /account/grants 的原字段及类型保留，新增 access_count_30d 为过去滚动 30 天的访问次数，缺失为 0。last_accessed_at 为该窗口内最近访问时间，缺失为 null。其余字段仍使用原列表序列化形式。该滚动窗口与 usage 的本地自然日窗口在边界处可能不同。
+
+### GET /admin/analytics/user-heatmap
+
+| 参数 | 取值与默认值 |
+| --- | --- |
+| mode | calendar（默认）或 weekly |
+| metric | active（默认）、new 或 logins |
+| range | calendar 支持 12w、26w（默认）、52w，weekly 支持 30d（默认）、90d |
+| tz | 默认 UTC |
+| refresh | 默认 false，true 跳过本实例缓存重新查询 |
+
+响应包含 mode、metric、range、timezone、generatedAt、summary、thresholds、calendar、weekly。summary 包含 totalUsers、verifiedUsers、todayValue、activeUsers30d、periodTotal、peakValue、peakLabel。totalUsers、verifiedUsers 为全局当前用户量，activeUsers30d 为最近 30 个本地自然日的去重活跃用户数。todayValue 随所选口径变化。
+
+- active 将 LOGIN/SUCCESS 且 actor 非空的审计与 app_access_event 合并，每个桶按用户去重。同一用户的登录、令牌签发、资料读取在同一桶内只计一人。
+- new 按 id_user.created_at 统计注册人数。
+- logins 将上述成功登录与所有应用访问事件相加。
+- periodTotal 是各桶 value 之和。active 的日历模式中同一用户可在不同日期分别计数，weekly 模式在同一星期与小时桶内跨周去重。
+
+calendar 从 today.minusWeeks(weeks - 1) 所在周的周一起补齐至今天，每项含 date、weekday（ISO 1–7）、value、level。weekly 固定返回 168 项，按 weekday 1–7、hour 0–23 排列，每项含 weekday、hour、value、level。另一视图的数组为空。日期缺记录和无活动的时间桶均返回 value=0、level=0。并列峰值取数组中的首项，无活动时 peakValue=0、peakLabel 为空。日历峰值标签为 YYYY-MM-DD，时段峰值标签为“ISO星期 HH:00”，例如“3 14:00”。前端按语言显示星期与日期。
+
+thresholds 为四档正值色阶下限。最大值不超过 4 或全空时返回 [1,2,3,4]。其余情况对非零桶升序排列，第一档下限为 1，其余为 25%、50%、75% 分位点（索引向下取整）。正值取满足下限的最高等级，重复分位点允许跳过中间等级。0 始终为 Level 0。
+
+每实例内存缓存 30 秒，按 mode、metric、range、解析后的时区与当地日期区分，最多 64 项，超额淘汰最早写入项。响应仅包含聚合数值、日期、时区、口径及色阶，不包含用户 ID、邮箱、昵称、密码哈希或其他用户资料。

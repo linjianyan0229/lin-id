@@ -58,7 +58,7 @@ Turnstile 默认关闭且不发外网请求。使用对应站点 Site Key 与 Se
     npm run test:e2e
     ./server/mvnw.ps1 -q verify
 
-dist/ 作为静态资源发布，server/target/linyan-id-0.2.1.jar 作为 Java 服务发布。Nginx 示例见 infra/nginx.conf。SPA 页面回落 index.html，协议端点和业务接口代理到 Java；令牌、授权、用户信息、登录和管理响应不得被代理缓存。HTTPS、HSTS、响应大小与基础限流在网关实施。健康探针只暴露 UP/DOWN，不公开细节。私钥和日志目录只授予服务账号必要权限。
+dist/ 作为静态资源发布，server/target/linyan-id-0.2.2.jar 作为 Java 服务发布。Nginx 示例见 infra/nginx.conf。SPA 页面回落 index.html，协议端点和业务接口代理到 Java；令牌、授权、用户信息、登录和管理响应不得被代理缓存。HTTPS、HSTS、响应大小与基础限流在网关实施。健康探针只暴露 UP/DOWN，不公开细节。私钥和日志目录只授予服务账号必要权限。
 
 发布先备份数据库和签名密钥，再执行向前兼容迁移，部署兼容的应用包，执行健康检查和真实流程验收。Flyway 自动迁移；禁止修改已经执行的迁移。失败时停止新应用、保存日志，评估前向修复；不要直接回退已执行的数据库结构。保留旧版本应用包，仅在数据结构兼容时切回。
 
@@ -78,7 +78,7 @@ PostgreSQL 客户端通过 PGHOST、PGPORT、PGDATABASE、PGUSER、PGPASSFILE �
 
 ## 监控与保留
 
-外部系统轮询 /actuator/health，采集数据库连接、磁盘、CPU、内存、5xx、429、邮件失败与备份日期。重要操作写审计，包含操作者、目标、动作、结果和时间，避免密码与完整令牌。请求返回 X-Request-ID 便于定位。验证凭证和过期限流每小时清理；审计首版保留 180 天，部署时按实际政策确认。生产日志滚动保留 14 天、总量 1GB。
+外部系统轮询 /actuator/health，采集数据库连接、磁盘、CPU、内存、5xx、429、邮件失败与备份日期。重要操作写审计，包含操作者、目标、动作、结果和时间，避免密码与完整令牌。请求返回 X-Request-ID 便于定位。验证凭证和过期限流每小时清理。V6 起 audit_event 与 app_access_event 均保留 365 天，每小时删除超过保留期的记录。生产日志滚动保留 14 天、总量 1GB。
 
 签名文件支持一个活动私钥与多个公钥的 JWKSet，并兼容最初单 RSA JWK。轮换分 prepare/activate/retire，先发布后签发，保留重叠窗口，详见下节。Access Token 最长 5 分钟，机密客户端刷新令牌轮换，公开客户端不启用刷新；改密、重置、停用和撤销会使对应刷新资格失效。离线 JWT 的外部资源可能在剩余有效期内仍接受旧令牌，平台 UserInfo 进行实时账号与授权检查。
 
@@ -127,3 +127,12 @@ backup.sh 按 UTC 时间建立独立备份目录，保存数据库、密钥环�
 - 打开 /status 检查采样时间。服务就绪采样一次，之后按 id.status.probe-interval-ms（默认 60000 ms）固定延迟执行，每小时清除超过 30 天的采样。按默认频率每实例约 43200 条/月；多实例会各自采样。内存缓存按范围保留 15 秒。数据库不可写期间，本实例暂存至多 43200 条待写样本，恢复后补写；进程退出会丢失未写样本。停机未采样区间不算成功。
 - 数据库查询达到 500 ms 为降级；认证检测会话表，OIDC 检查签名环与客户端表。SMTP 探针使用当前生效主机和端口，TCP 连接超时 2 秒，不发信；连接失败或近 15 分钟最近两次投递均失败则降级。Turnstile 未启用不计故障；启用时近 15 分钟出现上游不可用才降级。公开响应只包含状态、统计和时间，禁止输出地址、账号、密钥及异常堆栈。该看板依赖应用本身，不能替代外部可用性监控。
 - 在 /admin/announcements 设置投放位置、级别、时间窗和是否允许关闭。页面显示浏览器本地时间，按 UTC 提交。客户端按公告 ID 和更新时间记住关闭选择，重新编辑后恢复展示。紧急撤回可直接下线；其他已打开的可见页面通常在 20 秒内同步。
+
+## V6 访问统计与用户热力图
+
+- 启动时 Flyway 执行 V6__analytics_charts.sql，创建 app_access_event 及用户时间、用户应用时间、全局时间索引，同时为 id_user.created_at 和 audit_event(action,result,created_at) 增加索引。V1–V5 文件禁止改写。迁移只回填库中现存授权的最近一次 access_token_issued_at，且要求用户、客户端仍存在。此前未持久化的历史访问无法恢复，空白时段按 0 显示。
+- 事件表只保存 user_id、client_id、event_type、created_at 及流水号，删除用户会级联清除其访问事件。撤销授权、删除客户端后仍保留周期内访问历史。应用访问与审计统一保留 365 天，满足 52 周视图。升级前已按旧 180 天策略删除的审计无法补回，历史较早区间只反映仍存留的真实数据。备份容量应包含一年访问事件与审计，备份文件按原有敏感数据流程保管。
+- ACCESS_TOKEN 签发写入 TOKEN_ISSUED，成功 UserInfo 读取写入 USERINFO。写入使用独立事务，RuntimeException 仅记录简化异常类名警告并被捕获，避免写失败中断协议流程或污染外层事务。客户端查询异常也被捕获。统计失败不补造记录，恢复后继续记录后续真实访问。可检索 Access event recording failed 或 Access event client lookup failed 警告排查缺失区间。
+- /account/grants 提供 7、30、90 天自然日访问图，/admin/users 提供 12、26、52 周日历及 30、90 天星期与小时矩阵。浏览器提交本地 IANA 时区，数据库保存 UTC 时间点。管理员接口仅返回聚合计数及展示所需日期、时区、色阶，不返回用户 ID、邮箱、昵称或密码哈希。账号授权统计始终按当前会话隔离。
+- 热力图缓存每实例 30 秒、最多 64 项。手动刷新携带 refresh=true。列表搜索和翻页不会触发热力图请求，多实例各自缓存。新注册、登录后查看统计可等待缓存过期或手动刷新。
+- 本地验收先启动 npm run dev:services，依次运行 npm run lint、npm run build、./server/mvnw.ps1 -q verify，再启动 npm run e2e:services 并运行 npm run test:e2e。AnalyticsChartsTest.java 使用 linyan_test，tests/p3-analytics.spec.js 与原 P0/P1/P2 使用隔离库 linyan_e2e。P3 覆盖真实 Code + PKCE、访问计数、撤销联动、双视图筛选、键盘读数、双语主题和三个视口的横向溢出检查。

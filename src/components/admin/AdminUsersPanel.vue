@@ -10,6 +10,7 @@ import LSectionCard from '../common/LSectionCard.vue'
 import LEmptyState from '../common/LEmptyState.vue'
 import LStatusBadge from '../common/LStatusBadge.vue'
 import TaskNotice from '../common/TaskNotice.vue'
+import AdminUserHeatmap from './AdminUserHeatmap.vue'
 
 defineProps({ rows: { type: Array, default: () => [] } })
 const emit = defineEmits(['search', 'updated'])
@@ -64,6 +65,7 @@ async function toggleUser(user) {
 <template>
   <div class="ly-admin-panel">
     <TaskNotice :error="error || detailError" />
+    <AdminUserHeatmap />
     <LSectionCard :title="t('admin.usersDirectory')" flush>
       <template #extra>
         <form class="ly-admin-search" role="search" @submit.prevent="emit('search', query.trim())">

@@ -1,0 +1,102 @@
+.ly-analytics {
+  min-width: 0;
+  margin-bottom: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.ly-analytics-controls,
+.ly-analytics-ranges,
+.ly-analytics-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+.ly-analytics-controls {
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.ly-analytics-ranges {
+  width: fit-content;
+  max-width: 100%;
+  padding: 4px;
+  gap: 2px;
+  border-radius: var(--ly-radius-lg);
+  background: var(--ly-bg-subtle);
+}
+.ly-analytics .el-button {
+  height: auto;
+  min-height: 32px;
+  max-width: 100%;
+  margin: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.ly-analytics .el-button > span {
+  min-width: 0;
+}
+.ly-analytics-ranges .el-button {
+  padding: 6px 12px;
+  border: none;
+  border-radius: var(--ly-radius-pill);
+  background: transparent;
+  color: var(--ly-text-secondary);
+  font-size: 12px;
+}
+.ly-analytics-ranges [aria-pressed='true'] {
+  background: var(--ly-bg-surface);
+  color: var(--ly-accent-hover);
+  box-shadow: var(--ly-shadow-card);
+}
+.ly-analytics-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 10px;
+  margin: 18px 0;
+}
+.ly-analytics-kpis > div {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--ly-border-subtle);
+  border-radius: var(--ly-radius-md);
+  background: var(--ly-bg-subtle);
+  overflow-wrap: anywhere;
+}
+.ly-analytics-kpis dt,
+.ly-analytics-kpis small {
+  color: var(--ly-text-secondary);
+  font-size: 11px;
+  line-height: 1.6;
+}
+.ly-analytics-kpis dd {
+  margin: 6px 0;
+  color: var(--ly-text-primary);
+  font-size: 25px;
+  line-height: 1.3;
+}
+.ly-analytics-kpis .ly-analytics-text {
+  font-size: 14px;
+}
+.ly-analytics-readout {
+  display: block;
+  min-height: 48px;
+  margin-block: 12px;
+  padding: 9px 12px;
+  border: 1px solid var(--ly-border-subtle);
+  border-radius: var(--ly-radius-sm);
+  background: var(--ly-bg-subtle);
+  color: var(--ly-text-secondary);
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.ly-analytics-legend {
+  color: var(--ly-text-muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+.ly-analytics-loading {
+  min-height: 300px;
+  padding-block: 20px;
+}

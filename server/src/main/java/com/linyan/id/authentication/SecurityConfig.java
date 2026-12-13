@@ -2,6 +2,7 @@ package com.linyan.id.authentication;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.linyan.id.account.Accounts;
+import com.linyan.id.analytics.AppAccessRecorder;
 import com.linyan.id.applications.Clients;
 import com.linyan.id.audit.AuditService;
 import com.nimbusds.jose.jwk.*;
@@ -101,7 +102,7 @@ public class SecurityConfig {
   }
 
   @Bean
-  OAuth2TokenCustomizer<JwtEncodingContext> claims(Accounts accounts) {
+  OAuth2TokenCustomizer<JwtEncodingContext> claims(Accounts accounts, AppAccessRecorder recorder) {
     return context -> {
       String id = context.getPrincipal().getName();
       var u = accounts.get(id);
@@ -118,6 +119,9 @@ public class SecurityConfig {
             .getClaims()
             .claim("email", u.get("email"))
             .claim("email_verified", u.get("verified"));
+      if (OAuth2TokenType.ACCESS_TOKEN.equals(context.getTokenType())
+          && context.getRegisteredClient() != null)
+        recorder.record(id, context.getRegisteredClient().getClientId(), "TOKEN_ISSUED");
     };
   }
 
@@ -126,6 +130,8 @@ public class SecurityConfig {
   SecurityFilterChain protocol(
       HttpSecurity http,
       Accounts accounts,
+      Clients clients,
+      AppAccessRecorder recorder,
       HttpSessionRequestCache cache,
       OAuth2AuthorizationService authorizations)
       throws Exception {
@@ -219,6 +225,20 @@ public class SecurityConfig {
                                               .contains("email")) {
                                             info.put("email", user.get("email"));
                                             info.put("email_verified", user.get("verified"));
+                                          }
+                                          try {
+                                            var client =
+                                                clients.findById(a.getRegisteredClientId());
+                                            if (client != null)
+                                              recorder.record(
+                                                  a.getPrincipalName(),
+                                                  client.getClientId(),
+                                                  "USERINFO");
+                                          } catch (RuntimeException e) {
+                                            org.slf4j.LoggerFactory.getLogger(SecurityConfig.class)
+                                                .warn(
+                                                    "Access event client lookup failed ({})",
+                                                    e.getClass().getSimpleName());
                                           }
                                           return new OidcUserInfo(info);
                                         }))));
