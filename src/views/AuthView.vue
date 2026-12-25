@@ -129,7 +129,10 @@ async function submit() {
     }
     if (mode.value === 'login') {
       const next = await auth.login(email.value, password.value, turnstileToken.value)
-      if (next?.startsWith('/oauth2/authorize?')) window.location.assign(next)
+      const target = route.query.next
+      if (typeof target === 'string' && /^\/(games|play)(\/[A-Za-z0-9_-]+)?$/.test(target))
+        await router.push(target)
+      else if (next?.startsWith('/oauth2/authorize?')) window.location.assign(next)
       else await router.push('/account')
       return
     }

@@ -7,6 +7,7 @@ import LPageHeader from '../components/common/LPageHeader.vue'
 import LSectionCard from '../components/common/LSectionCard.vue'
 import LStatusBadge from '../components/common/LStatusBadge.vue'
 import TaskNotice from '../components/common/TaskNotice.vue'
+import AdminGamesPanel from '../components/admin/AdminGamesPanel.vue'
 import AdminUsersPanel from '../components/admin/AdminUsersPanel.vue'
 import AdminApplicationsPanel from '../components/admin/AdminApplicationsPanel.vue'
 import AdminAnnouncementsPanel from '../components/admin/AdminAnnouncementsPanel.vue'
@@ -43,6 +44,7 @@ async function load() {
     const response = await http.get('/admin/' + currentSection, {
       params: {
         page: page.value,
+        ...(currentSection === 'games' ? { status: filter.value, q: query.value } : {}),
         ...(currentSection === 'announcements' ? { filter: filter.value } : {}),
         ...(currentSection === 'users' ? { q: query.value } : {}),
       },
@@ -71,6 +73,7 @@ watch(
       hasData.value = false
       rows.value = []
       query.value = ''
+      filter.value = 'ALL'
       if (currentPage !== 1) {
         page.value = 1
         return
@@ -131,6 +134,17 @@ function updateApplication(change) {
       <TaskNotice :error="loadError" />
       <el-button v-if="loadError" class="secondary-button" @click="load">{{ t('common.retry') }}</el-button>
       <AdminUsersPanel v-if="section === 'users'" :rows="rows" @search="search" @updated="updateUser" />
+      <AdminGamesPanel
+        v-else-if="section === 'games'"
+        :rows="rows"
+        @filter="
+          (status, q) => {
+            filter = status
+            search(q)
+          }
+        "
+        @updated="load"
+      />
       <AdminApplicationsPanel
         v-else-if="section === 'applications'"
         :rows="rows"

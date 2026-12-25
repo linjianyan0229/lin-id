@@ -12,6 +12,9 @@ import org.springframework.stereotype.Component;
 public class ProductionChecks implements InitializingBean {
   private final String issuer, origin, keyPath, settingsKey;
 
+  @Value("${id.games.allow-local-targets:false}")
+  private boolean allowLocalTargets;
+
   public ProductionChecks(
       @Value("${id.issuer}") String i,
       @Value("${id.origin}") String o,
@@ -24,6 +27,8 @@ public class ProductionChecks implements InitializingBean {
   }
 
   public void afterPropertiesSet() {
+    if (allowLocalTargets)
+      throw new IllegalStateException("ID_GAMES_ALLOW_LOCAL is forbidden in production");
     com.linyan.id.settings.SettingCrypto.decodeKey(settingsKey);
     URI u = URI.create(issuer);
     if (!"https".equals(u.getScheme())

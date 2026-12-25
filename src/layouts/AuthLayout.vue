@@ -55,6 +55,7 @@ const auth = useAuth()
         }}<router-link class="ly-status-link" to="/status"
           ><el-icon aria-hidden="true"><DataLine /></el-icon>{{ t('page.status') }}</router-link
         >
+        <router-link class="ly-status-link" to="/games">{{ t('page.games') }}</router-link>
       </footer>
     </div>
   </div>

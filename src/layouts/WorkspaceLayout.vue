@@ -5,6 +5,8 @@ import { useI18n } from 'vue-i18n'
 import {
   ArrowLeft,
   Bell,
+  Compass,
+  Trophy,
   DataLine,
   Document,
   Grid,
@@ -27,19 +29,23 @@ const { t } = useI18n()
 const auth = useAuth()
 const isAdmin = computed(() => route.meta.workspace === 'admin')
 const workspaceTitle = computed(() => t(isAdmin.value ? 'page.admin' : 'page.account'))
-const section = computed(() => String(route.params.section || (isAdmin.value ? 'users' : 'overview')))
+const section = computed(() =>
+  String(route.meta.navSection || route.params.section || (isAdmin.value ? 'users' : 'overview')),
+)
 const accountLinks = [
   { key: 'overview', to: '/account', icon: Grid },
   { key: 'profile', to: '/account/profile', icon: User },
   { key: 'security', to: '/account/security', icon: Lock },
   { key: 'sessions', to: '/account/sessions', icon: Monitor },
   { key: 'apps', to: '/account/apps', icon: Connection },
+  { key: 'games', to: '/games', icon: Compass },
   { key: 'grants', to: '/account/grants', icon: Key },
   { key: 'audit', to: '/account/audit', icon: Document },
 ]
 const adminLinks = [
   { key: 'users', to: '/admin/users', icon: User },
   { key: 'applications', to: '/admin/applications', icon: Connection },
+  { key: 'games', to: '/admin/games', icon: Trophy },
   { key: 'audit', to: '/admin/audit', icon: Document },
   { key: 'announcements', to: '/admin/announcements', icon: Bell },
   { key: 'settings', to: '/admin/settings', icon: Setting },
@@ -101,7 +107,11 @@ const sectionTitle = computed(() =>
         </router-link>
         <nav class="ly-workspace-breadcrumb" :aria-label="t('common.breadcrumb')">
           <span>{{ workspaceTitle }}</span><span aria-hidden="true">/</span>
-          <span aria-current="page">{{ sectionTitle }}</span>
+          <template v-if="route.meta.navSection"
+            ><router-link to="/admin/games">{{ sectionTitle }}</router-link
+            ><span aria-hidden="true">/</span></template
+          >
+          <span aria-current="page">{{ route.meta.navSection ? t(route.meta.titleKey) : sectionTitle }}</span>
         </nav>
         <div class="ly-toolbar-actions">
           <LAnnouncementButton v-if="!isAdmin" />

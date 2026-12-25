@@ -2,9 +2,9 @@
 
 林言 ID 支持邮箱注册与验证、登录与密码恢复、账户与会话管理、OIDC 应用授权和管理后台。前端使用 Vue 3 + Element Plus + JavaScript，后端使用 Java 17 + Spring Boot + Spring Authorization Server，数据存储使用 PostgreSQL + Flyway。
 
-**v0.2.2** 在账户中心的「授权应用」页新增访问频率图，可按应用查看近 7、30 或 90 天的令牌签发和资料读取次数。管理员可在「用户管理」页通过日历和 7×24 小时热力图查看活跃用户、新增注册及登录与授权次数。
+**v0.3.0** 新增游戏中心和第三方浏览器游戏平台。管理员可录入、检测和发布游戏接入配置，游戏方可使用双向签名接入，用户可在平台内自动注册并直接游玩，支持全屏游戏窗口、游玩时长记录和中英文接入文档。
 
-从 v0.2.0 或 v0.2.1 升级前，请备份数据库、签名文件和 `ID_SETTINGS_KEY`，保留现有 `.env`、`server.env` 和证书。将 `.env` 中的 `LIN_ID_VERSION` 改为 `0.2.2`，执行 `docker compose pull` 和 `docker compose up -d`。首次启动会自动执行 [Flyway V6 迁移](docs/RUNBOOK.md#v6-访问统计与用户热力图)，仅回填现存授权中可关联到用户和应用的最近一次访问令牌签发时间，历史统计可能不完整。访问事件和审计记录均保留 365 天。
+从 v0.2.2 升级前，请备份数据库、签名文件和 `ID_SETTINGS_KEY`，保留现有 `.env`、`server.env` 和证书。将 `.env` 中的 `LIN_ID_VERSION` 改为 `0.3.0`，执行 `docker compose pull` 和 `docker compose up -d`。首次启动会自动执行 [Flyway V7 迁移](docs/RUNBOOK.md#v7-游戏平台)，既有账号、应用和授权数据会保留。
 
 从 v0.1.0 升级还会先执行 [V5 迁移](docs/RUNBOOK.md#v5-头像服务状态和公告)。使用外部网关时请同步调整上传限制。升级时无需重新初始化管理员或密钥。
 
@@ -70,9 +70,9 @@
 
 ```sh
 sha256sum --check --ignore-missing SHA256SUMS
-tar -xzf lin-id-deploy-0.2.2.tar.gz
-docker load -i lin-id-docker-0.2.2-linux-amd64.tar.gz
-printf 'ID_DOMAIN=id.example.com\nLIN_ID_VERSION=0.2.2\n' > .env
+tar -xzf lin-id-deploy-0.3.0.tar.gz
+docker load -i lin-id-docker-0.3.0-linux-amd64.tar.gz
+printf 'ID_DOMAIN=id.example.com\nLIN_ID_VERSION=0.3.0\n' > .env
 cp infra/server.env.example server.env
 chmod 600 server.env
 ```
@@ -88,9 +88,9 @@ docker compose ps
 curl -fsS https://id.example.com/actuator/health  # 改成实际域名
 ```
 
-两个容器共享网络，只有 Nginx 对外提供 80/443，Java 仅监听回环地址。源码构建时，先按上文生成 `dist/` 和 `server/target/linyan-id-0.2.2.jar`，再运行：
+两个容器共享网络，只有 Nginx 对外提供 80/443，Java 仅监听回环地址。源码构建时，先按上文生成 `dist/` 和 `server/target/linyan-id-0.3.0.jar`，再运行：
 
 ```sh
-docker build --target api -t ghcr.io/linjianyan0229/lin-id:0.2.2 .
-docker build --target web -t ghcr.io/linjianyan0229/lin-id-web:0.2.2 .
+docker build --target api -t ghcr.io/linjianyan0229/lin-id:0.3.0 .
+docker build --target web -t ghcr.io/linjianyan0229/lin-id-web:0.3.0 .
 ```

@@ -1,5 +1,7 @@
 :root {
   color-scheme: light;
+  --ly-game-glow: #5eead4;
+  --ly-game-ink: #071918;
   --ly-bg-canvas: #f7f6f2;
   --ly-bg-sidebar: #fbfbf9;
   --ly-bg-surface: #ffffff;

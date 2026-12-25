@@ -256,6 +256,23 @@ public class SecurityConfig {
 
   @Bean
   @Order(2)
+  SecurityFilterChain gameProvider(HttpSecurity http) throws Exception {
+    // Exact paths avoid shadowing /games/provider/launch if a slug is named "provider".
+    String[] endpoints = {
+      "/api/v1/games/provider/verify", "/api/v1/games/tickets/exchange", "/api/v1/games/players/ack"
+    };
+    return http.securityMatcher(endpoints)
+        .sessionManagement(
+            s ->
+                s.sessionCreationPolicy(
+                    org.springframework.security.config.http.SessionCreationPolicy.STATELESS))
+        .csrf(c -> c.ignoringRequestMatchers(endpoints))
+        .authorizeHttpRequests(a -> a.anyRequest().permitAll())
+        .build();
+  }
+
+  @Bean
+  @Order(3)
   SecurityFilterChain platform(
       HttpSecurity http,
       Accounts accounts,
@@ -274,7 +291,11 @@ public class SecurityConfig {
             a ->
                 a.requestMatchers("/api/v1/admin/**")
                     .hasRole("ADMIN")
-                    .requestMatchers("/api/v1/account/**", "/api/v1/consent")
+                    .requestMatchers(
+                        "/api/v1/account/**",
+                        "/api/v1/consent",
+                        "/api/v1/games/*/launch",
+                        "/api/v1/games/*/sessions/*/end")
                     .authenticated()
                     .anyRequest()
                     .permitAll());

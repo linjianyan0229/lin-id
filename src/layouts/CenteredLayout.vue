@@ -10,12 +10,18 @@ const auth = useAuth()
 </script>
 
 <template>
-  <div class="ly-centered-layout">
+  <div class="ly-centered-layout" :class="{ 'is-lobby': $route.meta.lobby }">
     <header class="ly-centered-toolbar">
       <router-link class="ly-brand-link" :to="auth.user ? '/account' : '/login'">
         <LBrandMark size="sm" /><span>{{ t('brand') }}</span>
       </router-link>
       <div class="ly-toolbar-actions">
+        <router-link
+          v-if="$route.meta.lobby"
+          class="text-link"
+          :to="auth.user ? '/account' : { path: '/login', query: { next: $route.path } }"
+          >{{ t(auth.user ? 'page.account' : 'common.login') }}</router-link
+        >
         <LPreferences compact />
         <LLogoutButton v-if="auth.user" />
       </div>

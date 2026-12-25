@@ -25,7 +25,34 @@ export const router = createRouter({
       meta: { auth: true, titleKey: 'page.account', layout: 'workspace', workspace: 'account' },
     },
     {
-      path: '/admin/:section(users|applications|audit|announcements|settings)',
+      path: '/games',
+      component: () => import('../views/GameHubView.vue'),
+      meta: { titleKey: 'page.games', layout: 'centered', wide: true, lobby: true },
+    },
+    {
+      path: '/games/:slug',
+      component: () => import('../views/GameDetailView.vue'),
+      meta: { titleKey: 'page.gameDetail', layout: 'centered', wide: true, lobby: true },
+    },
+    {
+      path: '/play/:slug',
+      component: () => import('../views/GamePlayerView.vue'),
+      meta: { auth: true, titleKey: 'page.gamePlay', layout: 'game' },
+    },
+    {
+      path: '/admin/games/docs',
+      component: () => import('../views/AdminGameDocsView.vue'),
+      meta: {
+        auth: true,
+        admin: true,
+        titleKey: 'page.adminGameDocs',
+        layout: 'workspace',
+        workspace: 'admin',
+        navSection: 'games',
+      },
+    },
+    {
+      path: '/admin/:section(users|applications|games|audit|announcements|settings)',
       component: () => import('../views/AdminView.vue'),
       meta: { auth: true, admin: true, titleKey: 'page.admin', layout: 'workspace', workspace: 'admin' },
     },
@@ -45,7 +72,7 @@ router.beforeEach(async (to) => {
   if (to.meta.auth) {
     const auth = useAuth()
     await auth.load()
-    if (!auth.user) return { path: '/login' }
+    if (!auth.user) return { path: '/login', query: to.meta.layout === 'game' ? { next: to.path } : {} }
     if (to.meta.admin && auth.user.role !== 'ADMIN') return '/forbidden'
   }
 })

@@ -20,7 +20,7 @@ try {
   await new Promise((resolve, reject) => {
     const child = spawn(
       'java',
-      ['-jar', 'target/linyan-id-0.2.2.jar', '--spring.profiles.active=bootstrap'],
+      ['-jar', 'target/linyan-id-0.3.0.jar', '--spring.profiles.active=bootstrap'],
       { cwd: path.resolve('server'), env, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] },
     )
     let log = ''

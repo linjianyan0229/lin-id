@@ -3,6 +3,7 @@ import { computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useAuth } from './stores/auth'
+import GamePlayerLayout from './layouts/GamePlayerLayout.vue'
 import AuthLayout from './layouts/AuthLayout.vue'
 import CenteredLayout from './layouts/CenteredLayout.vue'
 import WorkspaceLayout from './layouts/WorkspaceLayout.vue'
@@ -14,7 +15,12 @@ const route = useRoute(),
   { t } = useI18n(),
   { locale, elementLocale } = useLocale(),
   { startThemeSync, stopThemeSync } = useTheme()
-const layouts = { auth: AuthLayout, centered: CenteredLayout, workspace: WorkspaceLayout }
+const layouts = {
+  game: GamePlayerLayout,
+  auth: AuthLayout,
+  centered: CenteredLayout,
+  workspace: WorkspaceLayout,
+}
 const layout = computed(() => layouts[route.meta.layout] || CenteredLayout)
 watch([locale, () => route.meta.titleKey], ([, titleKey]) => syncLocale(titleKey), { immediate: true })
 function expired() {
@@ -37,7 +43,9 @@ onBeforeUnmount(() => {
 </script>
 <template>
   <el-config-provider :locale="elementLocale">
-    <a class="ly-skip-link" href="#main-content">{{ t('common.skipToContent') }}</a>
+    <a v-if="route.meta.layout !== 'game'" class="ly-skip-link" href="#main-content">{{
+      t('common.skipToContent')
+    }}</a>
     <component :is="layout">
       <router-view v-slot="{ Component }">
         <transition name="page" mode="out-in">

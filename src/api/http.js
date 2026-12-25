@@ -21,6 +21,17 @@ http.interceptors.response.use(
     return Promise.reject(error)
   },
 )
+// The successful launch has already populated the session's CSRF token.
+export function postKeepalive(path, data) {
+  if (!csrf) return
+  return fetch('/api/v1' + path, {
+    method: 'POST',
+    keepalive: true,
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', [csrf.headerName]: csrf.token },
+    body: JSON.stringify(data),
+  }).catch(() => undefined)
+}
 export function errorCode(error) {
   return error.response?.data?.code || 'NETWORK_ERROR'
 }

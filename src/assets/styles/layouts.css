@@ -201,6 +201,39 @@
 .ly-centered-content.is-wide {
   max-width: 960px;
 }
+.is-lobby .ly-centered-main {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  padding-top: 16px;
+}
+.is-lobby .ly-centered-content {
+  max-width: 1180px;
+}
+.is-lobby .ly-centered-toolbar {
+  max-width: 1244px;
+  flex-wrap: wrap;
+}
+.is-lobby .text-link {
+  font-size: 13px;
+  margin-inline-end: 4px;
+}
+.game-stack {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.game-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+}
+.game-row .el-button + .el-button {
+  margin-inline-start: 0;
+}
 .ly-status-link {
   display: inline-flex;
   align-items: center;

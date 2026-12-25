@@ -58,7 +58,7 @@ Turnstile 默认关闭且不发外网请求。使用对应站点 Site Key 与 Se
     npm run test:e2e
     ./server/mvnw.ps1 -q verify
 
-dist/ 作为静态资源发布，server/target/linyan-id-0.2.2.jar 作为 Java 服务发布。Nginx 示例见 infra/nginx.conf。SPA 页面回落 index.html，协议端点和业务接口代理到 Java；令牌、授权、用户信息、登录和管理响应不得被代理缓存。HTTPS、HSTS、响应大小与基础限流在网关实施。健康探针只暴露 UP/DOWN，不公开细节。私钥和日志目录只授予服务账号必要权限。
+dist/ 作为静态资源发布，server/target/linyan-id-0.3.0.jar 作为 Java 服务发布。Nginx 示例见 infra/nginx.conf。SPA 页面回落 index.html，协议端点和业务接口代理到 Java；令牌、授权、用户信息、登录和管理响应不得被代理缓存。HTTPS、HSTS、响应大小与基础限流在网关实施。健康探针只暴露 UP/DOWN，不公开细节。私钥和日志目录只授予服务账号必要权限。
 
 发布先备份数据库和签名密钥，再执行向前兼容迁移，部署兼容的应用包，执行健康检查和真实流程验收。Flyway 自动迁移；禁止修改已经执行的迁移。失败时停止新应用、保存日志，评估前向修复；不要直接回退已执行的数据库结构。保留旧版本应用包，仅在数据结构兼容时切回。
 
@@ -136,3 +136,11 @@ backup.sh 按 UTC 时间建立独立备份目录，保存数据库、密钥环�
 - /account/grants 提供 7、30、90 天自然日访问图，/admin/users 提供 12、26、52 周日历及 30、90 天星期与小时矩阵。浏览器提交本地 IANA 时区，数据库保存 UTC 时间点。管理员接口仅返回聚合计数及展示所需日期、时区、色阶，不返回用户 ID、邮箱、昵称或密码哈希。账号授权统计始终按当前会话隔离。
 - 热力图缓存每实例 30 秒、最多 64 项。手动刷新携带 refresh=true。列表搜索和翻页不会触发热力图请求，多实例各自缓存。新注册、登录后查看统计可等待缓存过期或手动刷新。
 - 本地验收先启动 npm run dev:services，依次运行 npm run lint、npm run build、./server/mvnw.ps1 -q verify，再启动 npm run e2e:services 并运行 npm run test:e2e。AnalyticsChartsTest.java 使用 linyan_test，tests/p3-analytics.spec.js 与原 P0/P1/P2 使用隔离库 linyan_e2e。P3 覆盖真实 Code + PKCE、访问计数、撤销联动、双视图筛选、键盘读数、双语主题和三个视口的横向溢出检查。
+
+## 游戏平台部署与排查
+
+- 备份 PostgreSQL 与独立的 ID_SETTINGS_KEY，再应用 Flyway V7。禁止改写旧迁移。游戏方密钥复用设置密钥加密，丢失设置密钥需重新录入。平台 Secret 只存 BCrypt，遗失请轮换后安全交付并重新认证、上架。
+- prod 禁止 ID_GAMES_ALLOW_LOCAL=true。开发环境仅联调回环地址时打开。ID_GAMES_TICKET_TTL 默认 60 秒，范围 1–60。生产只允许独立公网 HTTPS 源，出站请求禁止重定向。部署时同时用网络出口 ACL 阻断私网、回环、链路本地与云元数据目标，防止 DNS 变化绕过应用层检查。限制对外解析器和出站端口。
+- 反代保留 Host 与可信代理的客户端地址，禁止缓存认证结果、目录及启动响应。公开媒体允许缓存一天。平台可用 frame-ancestors 'none' 防点击劫持，若另设 frame-src 则加入已审核游戏源。游戏站点的 HEAD 和 GET 必须允许 ID_ORIGIN，排查冲突的 X-Frame-Options、CSP 和第三方 Cookie 策略。不要将游戏反代到身份平台同源。
+- 入口和票据、认证、回执请求绝不记录查询串、请求体、Authorization 或自定义密钥头。每小时清理过期超过一天的票据、超过 365 天的游玩日志。玩家累计时长独立保存，删除游戏会级联清除玩家映射、媒体、票据与日志。先维护或下架，再确认删除。
+- 联调见 [接入指南](GAME_INTEGRATION.md)。在本地启动 npm run dev:services，运行 npm run lint、npm run build 和 ./server/mvnw.ps1 -q verify。测试库为 linyan_test。随后在单独终端设置 $env:ID_GAMES_ALLOW_LOCAL='true' 并运行 npm run e2e:services，待 linyan_e2e 就绪后执行 npm run test:e2e。P4 自动启动仅监听回环地址的独立 Demo。

@@ -1,7 +1,7 @@
 {
   "name": "linyan-id",
   "private": true,
-  "version": "0.2.2",
+  "version": "0.3.0",
   "type": "module",
   "engines": {
     "node": ">=22.12.0"
@@ -15,6 +15,7 @@
     "dev:services": "node scripts/dev-services.js",
     "test:e2e": "playwright test",
     "example": "node examples/oidc/server.js",
+    "example:game": "node examples/game-demo/server.js",
     "setup:local": "node scripts/setup-local.js",
     "server": "pwsh -File scripts/server.ps1",
     "example:second": "node examples/oidc/server.js --second",

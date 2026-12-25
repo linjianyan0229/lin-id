@@ -160,3 +160,45 @@ calendar 从 today.minusWeeks(weeks - 1) 所在周的周一起补齐至今天，
 thresholds 为四档正值色阶下限。最大值不超过 4 或全空时返回 [1,2,3,4]。其余情况对非零桶升序排列，第一档下限为 1，其余为 25%、50%、75% 分位点（索引向下取整）。正值取满足下限的最高等级，重复分位点允许跳过中间等级。0 始终为 Level 0。
 
 每实例内存缓存 30 秒，按 mode、metric、range、解析后的时区与当地日期区分，最多 64 项，超额淘汰最早写入项。响应仅包含聚合数值、日期、时区、口径及色阶，不包含用户 ID、邮箱、昵称、密码哈希或其他用户资料。
+
+## 游戏平台 V7
+
+以下路径省略 `/api/v1`。浏览器写操作使用 Session 与 CSRF。仅三条游戏方 POST 使用独立无状态安全链。请求格式、签名、注册和回执示例见[接入指南](GAME_INTEGRATION.md)。
+
+### 游戏目录与玩家
+
+| 方法 | 路径（省略 `/api/v1`） | 鉴权 | 输入 / 行为 | 成功响应 |
+| --- | --- | --- | --- | --- |
+| `GET` | `/games` | 公开 | Query `category`（可选）、`q`（可选，<= 120 字符）、`page=1&size=24`；仅返回 `status in ('ACTIVE', 'MAINTENANCE')` 的游戏（若已登录，同步附带当前用户的 `binding` 游玩摘要与 `recent` 最近游玩列表） | `200 { items, total, page, size, recent }` |
+| `GET` | `/games/{slug}` | 公开 | 返回单个已上架/维护中游戏详情（含 `shareEmail`、`confirmExit`、`frameStatus`、`requireVerifiedEmail` 及已登录玩家的 `binding` 状态）；**绝不返回 `providerKey`、`authEndpointUrl`、`platformSecretHash`** | `200 GameDetail` |
+| `GET` | `/games/{slug}/media/{kind}` | 公开 | `kind=icon\|cover`；附 `X-Content-Type-Options: nosniff`、`Content-Security-Policy: default-src 'none'`、`Cache-Control: public, max-age=86400` | `200 image/*` 或 `404` |
+| `POST` | `/games/{slug}/launch` | 已登录活跃用户 | 校验游戏为 `ACTIVE`（`MAINTENANCE` 返回 `409 GAME_MAINTENANCE`），按 `requireVerifiedEmail` 校验邮箱已验证，限流 `30次/分钟/用户`；创建/复用 `player_open_id`、写 `game_launch_log`、按 Mode A/B 生成启动地址 | `200 LaunchResponse` |
+| `POST` | `/games/{slug}/sessions/{launchId}/end` | 已登录活跃用户 | JSON `{ reason?: 'USER_EXIT' \| 'IFRAME_ERROR' \| 'WINDOW_CLOSED' }`；幂等结算 `ended_at` 与 `duration_seconds`（封顶 24 小时防异常值）并累加 `player_game_account.total_play_seconds` | `204` |
+
+### 游戏方服务端
+
+| 方法 | 路径（省略 `/api/v1`） | 输入 JSON | 行为与成功响应 |
+| --- | --- | --- | --- |
+| `POST` | `/games/provider/verify` | `{ "version"?: "1.0" }`（可为空对象） | 校验凭证有效且游戏未被 `DISABLED` → 更新 `provider_verified_at = now()` → 返回 `200 { "ok": true, "platformGameId", "slug", "status", "handshakeStatus", "frameStatus", "verifiedAt", "providerVerifiedAt" }` |
+| `POST` | `/games/tickets/exchange` | `{ "ticket": "gt_..." }` | 原子核销 60s 内未使用票据（`UPDATE ... WHERE ticket_hash=? AND used_at IS NULL AND expires_at>now() AND game_id=?`）；标记 `player_game_account.status='BOUND'` 与 `provisioned_at` → 返回 `200 PlayerProfile`（`openId`, `nickname`, `avatar`, `locale`, `isNewPlayer`, 可选 `email`, `emailVerified`） |
+| `POST` | `/games/players/ack` | `{ "openId": "pg_...", "providerPlayerId": "..." }` | 可选回执：Mode B 下游戏方自动注册完成后回传游戏内 UID，绑定到 `player_game_account.provider_player_id` |
+
+### 管理后台
+
+| 方法 | 路径（省略 `/api/v1`） | 输入 / 行为 | 成功响应 |
+| --- | --- | --- | --- |
+| `GET` | `/admin/games/docs-meta` | 返回接入文档所需的实时平台元数据：`{ issuer, origin, verifyEndpoint, exchangeEndpoint, ackEndpoint, ticketTtlSeconds, games }`（`games` 仅含脱敏参数 `id/slug/nameZh/nameEn/platformGameId/authMode/ticketParam/launchUrl/shareEmail`，**严禁包含 `providerKey` 或 `platformSecret`**） | `200 GameDocsMeta` |
+| `GET` | `/admin/games` | Query `page=1&size=20&status=ALL\|DRAFT\|PENDING_VERIFY\|ACTIVE\|MAINTENANCE\|DISABLED&q=` | `200 { items, total, page, size }` |
+| `GET` | `/admin/games/{id}` | 获取后台完整配置（`providerKey` 脱敏为 `hasProviderKey` + `providerKeyMask` 末 4 位） | `200 AdminGameDetail` |
+| `POST` | `/admin/games` | 创建游戏（需 `confirmed: true`），生成 `platformGameId` 与一次性 `platformSecret`，加密写入 `providerKey`，初始状态为 `PENDING_VERIFY`（或 `DRAFT`） | `201 { game, platformSecret }` |
+| `PUT` | `/admin/games/{id}` | 编辑游戏（需 `confirmed: true`）；`providerKey` 留空保持原密钥不变；修改 `launchUrl` / `authEndpointUrl` / `authMode` / `providerKey` 时自动将 `handshake_status` 重置为 `UNVERIFIED`（已上架游戏需降为 `PENDING_VERIFY` 或提示重验） | `200 AdminGameDetail` |
+| `POST` | `/admin/games/{id}/secret` | `{ confirmed: true }` 轮换 `platformSecret` 并清空 `provider_verified_at` | `200 { platformSecret }` |
+| `POST` | `/admin/games/{id}/verify` | 实时检测：`launchUrl` 可达性与 `X-Frame-Options` / `CSP frame-ancestors` + （如已配置 `authEndpointUrl`）签名发送 `HANDSHAKE`；更新 `frame_status`、`handshake_status`、`verified_at`、`last_check_error` | `200 VerifyResult` |
+| `PATCH` | `/admin/games/{id}/status` | `{ status: 'ACTIVE' \| 'MAINTENANCE' \| 'DISABLED' \| 'DRAFT', confirmed: true }`；两种模式均须内嵌 ALLOWED、握手 READY 且游戏方已认证。Mode B 以入口可达代替签名握手，未通过返回 409。 | `200 AdminGameDetail` |
+| `POST` | `/admin/games/{id}/media/{kind}` | `multipart/form-data` 字段 `file`；`icon` 限 `256 KB`（`16..1024px`），`cover` 限 `2 MB`（`320..2560px`），均复用 `SafeImageValidator` | `200 AdminGameDetail` |
+| `DELETE` | `/admin/games/{id}/media/{kind}?confirmed=true` | 移除游戏图标或封面 | `204` |
+| `DELETE` | `/admin/games/{id}?confirmed=true` | 仅允许删除非 `ACTIVE` 游戏（或先下架） | `204` |
+
+游戏专属头像地址为 GET /avatar/{playerOpenId}。两种模式默认都不共享邮箱。游戏方请求使用 Basic，或 X-Linyan-Game-Id 与 X-Linyan-Platform-Secret。每个游戏、每个 IP 独立限流，认证每分钟 30 次，核销、回执各 300 次。回执成功返回 200 和 ok=true。缓存只适用于公开媒体，管理员预览使用 no-store。
+
+管理写入必须传 confirmed=true，检测使用 JSON，媒体上传使用表单或查询参数，删除使用查询参数。创建、编辑字段包括 slug、nameZh、nameEn、summaryZh、summaryEn、category、sortOrder、featured、launchUrl、authEndpointUrl、authMode、providerKey、ticketParam、oidcClientId、shareEmail、requireVerifiedEmail、confirmExit、allowModals。轮换或接入变更后重新认证。错误码与修复建议见后台接入文档。

@@ -182,7 +182,19 @@ public class AccountController {
 
   @GetMapping("/avatar/{id}")
   public ResponseEntity<byte[]> avatar(@PathVariable String id) {
-    if (!id.matches("[a-f0-9-]{36}")) throw new ApiException(404, "NOT_FOUND");
+    String letter = id.substring(0, Math.min(2, id.length())).toUpperCase(Locale.ROOT);
+    if (id.matches("pg_[A-Za-z0-9_-]{43}")) {
+      letter = id.substring(3, 5).toUpperCase(Locale.ROOT);
+      id =
+          db
+              .queryForList(
+                  "select user_id from player_game_account where player_open_id=?",
+                  String.class,
+                  id)
+              .stream()
+              .findFirst()
+              .orElseThrow(() -> new ApiException(404, "NOT_FOUND"));
+    } else if (!id.matches("[a-f0-9-]{36}")) throw new ApiException(404, "NOT_FOUND");
     var response =
         ResponseEntity.ok()
             .header("X-Content-Type-Options", "nosniff")
@@ -193,7 +205,7 @@ public class AccountController {
       var data = custom.get();
       return response.contentType(MediaType.parseMediaType(data.contentType())).body(data.bytes());
     }
-    String letter = id.substring(0, 2).toUpperCase(Locale.ROOT);
+
     String svg =
         "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96' width='96' height='96'>"
             + "<defs><linearGradient id='g' x1='0%' y1='0%' x2='100%' y2='100%'>"

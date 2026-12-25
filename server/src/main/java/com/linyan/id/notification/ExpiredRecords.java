@@ -14,6 +14,8 @@ public class ExpiredRecords {
 
   @Scheduled(fixedDelay = 3600000)
   public void clean() {
+    db.update("delete from game_launch_ticket where expires_at < now() - interval '1 day'");
+    db.update("delete from game_launch_log where started_at < now() - interval '365 days'");
     db.update("delete from verification_token where expires_at<now()");
     db.update("delete from service_status_sample where sampled_at < now() - interval '30 days'");
     db.update("delete from rate_limit where expires_at<now()");

@@ -41,6 +41,10 @@ management:
     health:
       show-details: never
 id:
+  games:
+    # Enable loopback targets only for local development and isolated E2E.
+    allow-local-targets: ${ID_GAMES_ALLOW_LOCAL:false}
+    ticket-ttl-seconds: ${ID_GAMES_TICKET_TTL:60}
   settings-key: ${ID_SETTINGS_KEY:}
   turnstile:
     verify-url: ${ID_TURNSTILE_VERIFY_URL:https://challenges.cloudflare.com/turnstile/v0/siteverify}
