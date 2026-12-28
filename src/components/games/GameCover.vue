@@ -9,7 +9,7 @@ watch(
 </script>
 <template>
   <div class="game-cover" aria-hidden="true">
-    <img v-if="src && !failed" :src="src" alt="" @error="failed = true" />
+    <img v-if="src && !failed" :src="src" alt="" referrerpolicy="no-referrer" @error="failed = true" />
     <template v-else>
       <svg viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice" fill="none">
         <g stroke="currentColor" stroke-width=".8">

@@ -14,10 +14,39 @@ import org.springframework.web.multipart.MultipartFile;
 public class GameMediaService {
   private final JdbcTemplate db;
   private final AuditService audit;
+  private final SafeExternalUrlValidator guard;
 
-  GameMediaService(JdbcTemplate db, AuditService audit) {
+  GameMediaService(JdbcTemplate db, AuditService audit, SafeExternalUrlValidator guard) {
     this.db = db;
     this.audit = audit;
+    this.guard = guard;
+  }
+
+  // Called inside the game save transaction. Older editors echo versioned upload paths.
+  void updateUrl(String actor, String id, String kind, String value, String previousSlug) {
+    if (value == null) return;
+    String url = value.strip();
+    if (previousSlug != null
+        && url.matches("/api/v1/games/" + previousSlug + "/media/" + kind + "[?]v=[0-9]+")) return;
+    String key = kind(kind);
+    int changed;
+    if (url.isEmpty()) {
+      changed = db.update("delete from game_media where game_id=? and kind=?", id, key);
+    } else {
+      guard.validateMediaUrl(url);
+      changed =
+          db.update(
+              """
+              insert into game_media(game_id,kind,external_url) values(?,?,?)
+              on conflict(game_id,kind) do update set external_url=excluded.external_url,
+              media_bytes=null,content_type=null,updated_at=clock_timestamp()
+              where game_media.external_url is distinct from excluded.external_url
+              """,
+              id,
+              key,
+              url);
+    }
+    if (changed > 0) audit.record(actor, id, "GAME_MEDIA_UPDATED", "SUCCESS");
   }
 
   private String kind(String value) {
@@ -43,7 +72,7 @@ public class GameMediaService {
           """
           insert into game_media(game_id,kind,media_bytes,content_type) values(?,?,?,?)
           on conflict(game_id,kind) do update set media_bytes=excluded.media_bytes,
-          content_type=excluded.content_type,updated_at=clock_timestamp()
+          content_type=excluded.content_type,external_url=null,updated_at=clock_timestamp()
           """,
           id,
           key,
@@ -58,7 +87,8 @@ public class GameMediaService {
         db.query(
             """
             select m.* from game_media m join game g on g.id=m.game_id
-            where g.slug=? and m.kind=? and (g.status in ('ACTIVE','MAINTENANCE') or ?)
+            where g.slug=? and m.kind=? and m.external_url is null
+            and (g.status in ('ACTIVE','MAINTENANCE') or ?)
             """,
             (rs, i) ->
                 ResponseEntity.ok()

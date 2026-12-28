@@ -23,6 +23,7 @@ public class GameService {
   private final GameProviderClient client;
   private final SafeExternalUrlValidator guard;
   private final GameCatalog catalog;
+  private final GameMediaService media;
   private final String dummyHash;
   private static final SecureRandom RANDOM = new SecureRandom();
 
@@ -33,7 +34,8 @@ public class GameService {
       PasswordEncoder passwords,
       GameProviderClient client,
       SafeExternalUrlValidator guard,
-      GameCatalog catalog) {
+      GameCatalog catalog,
+      GameMediaService media) {
     this.db = db;
     this.audit = audit;
     this.crypto = crypto;
@@ -41,6 +43,7 @@ public class GameService {
     this.client = client;
     this.guard = guard;
     this.catalog = catalog;
+    this.media = media;
     dummyHash = passwords.encode(token("lg_sec_"));
   }
 
@@ -63,6 +66,8 @@ public class GameService {
       @NotBlank @Size(max = 120) String nameEn,
       @Size(max = 400) String summaryZh,
       @Size(max = 400) String summaryEn,
+      String iconUrl,
+      String coverUrl,
       @Pattern(regexp = "RPG|SLG|ACTION|CASUAL|CARD|SANDBOX|OTHER") String category,
       boolean featured,
       Integer sortOrder,
@@ -180,6 +185,9 @@ last_check_error=null,status='PENDING_VERIFY',provider_verified_at=null where id
     } catch (DuplicateKeyException e) {
       throw new ApiException(409, "GAME_SLUG_IN_USE");
     }
+    String previousSlug = old == null ? null : old.slug();
+    media.updateUrl(actor, id, "icon", in.iconUrl, previousSlug);
+    media.updateUrl(actor, id, "cover", in.coverUrl, previousSlug);
     audit.record(actor, id, old == null ? "GAME_CREATED" : "GAME_UPDATED", "SUCCESS");
     var result = catalog.detail(null, id, true);
     return old == null ? Map.of("game", result, "platformSecret", secret) : result;

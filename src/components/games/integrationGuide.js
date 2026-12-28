@@ -12,6 +12,7 @@ export const errorStatuses = {
   GAME_COVER_TOO_LARGE: 400,
   GAME_ICON_TOO_LARGE: 400,
   GAME_MEDIA_INVALID: 400,
+  GAME_MEDIA_URL_INVALID: 400,
 }
 export const generic = {
   slug: 'star-realm',

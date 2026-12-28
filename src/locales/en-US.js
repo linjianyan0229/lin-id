@@ -366,8 +366,16 @@ export const enUS = {
       category: 'Category',
       sortOrder: 'Sort order',
       featured: 'Featured',
-      icon: 'Icon · up to 256 KB, 16–1024 px',
-      cover: 'Cover · up to 2 MB, 320–2560 px',
+      icon: 'Game icon',
+      cover: 'Game cover',
+      iconLimit: 'Upload limit 256 KB, 16–1024 px',
+      coverLimit: 'Upload limit 2 MB, 320–2560 px',
+      iconUrl: 'Icon URL',
+      coverUrl: 'Cover URL',
+      urlPlaceholder: 'Or paste an HTTPS image URL',
+      mediaHint:
+        'A file or URL replaces the current image. Links are public, so use permanent URLs without secrets.',
+      previewFailed: 'Preview unavailable. Check the image. Players will see a placeholder.',
       choose: 'Choose image',
       remove: 'Remove',
       launchUrl: 'Game URL · launchUrl',
@@ -382,7 +390,7 @@ export const enUS = {
       confirmExit: 'Confirm exit',
       allowModals: 'Allow game dialogs',
       unchanged:
-        'Leave the key blank to keep it. Changes to URLs, slug, ticket parameter, authentication or key require re-verification and publication.',
+        'Leave the key blank to keep it. Changes to the game or authentication URL, slug, ticket parameter, authentication method or key require re-verification and publication.',
       again: 'Run checks again',
       urlHelp: 'Use a separate public HTTPS origin without credentials or fragments.',
       frameHelp: 'Allow the platform origin on HEAD and GET. Remove conflicting X-Frame-Options.',
@@ -436,6 +444,8 @@ export const enUS = {
         GAME_COVER_TOO_LARGE: 'Compress the cover.',
         GAME_ICON_TOO_LARGE: 'Compress the icon.',
         GAME_MEDIA_INVALID: 'Use a correctly sized PNG, JPEG or WebP.',
+        GAME_MEDIA_URL_INVALID:
+          'Use a public HTTPS image URL without credentials or fragments, or upload a file.',
       },
     },
     heatmap: {
@@ -569,6 +579,8 @@ export const enUS = {
     GAME_COVER_TOO_LARGE: 'Cover exceeds 2 MB.',
     GAME_ICON_TOO_LARGE: 'Icon exceeds 256 KB.',
     GAME_MEDIA_INVALID: 'Invalid image type or dimensions.',
+    GAME_MEDIA_URL_INVALID:
+      'Use a public HTTPS image URL of up to 2,048 characters without credentials or a # fragment.',
     AVATAR_INVALID: 'Choose a valid PNG, JPEG or WebP image between 16 and 4096 pixels on each side.',
     AVATAR_TOO_LARGE: 'Avatars must be 5 MB or smaller.',
     ANNOUNCEMENT_WINDOW_INVALID: 'The end time must be after the start time.',

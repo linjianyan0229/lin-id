@@ -439,6 +439,67 @@ class GamePlatformTest {
   }
 
   @Test
+  void mediaUrlsOnCreateAndEditAreIndependentAndPreservePublication() throws Exception {
+    String slug = "media-" + UUID.randomUUID();
+    String icon = "https://127.0.0.1/i.webp?size=64&v=3";
+    String cover = "https://127.0.0.1/cover.jpg";
+    var body = config(slug, false);
+    body.put("iconUrl", "  " + icon + " ");
+    body.put("coverUrl", cover);
+    var result = read(send(admin(post(ADMIN)), body));
+    var created = result.get("game");
+    var g =
+        new Game(
+            created.get("id").asText(),
+            slug,
+            created.get("platformGameId").asText(),
+            result.get("platformSecret").asText());
+    gameIds.add(g.platformId);
+    assertThat(created.path("iconUrl").asText()).isEqualTo(icon);
+    publish(g);
+    mvc.perform(get(PUBLIC).param("q", slug))
+        .andExpect(jsonPath("$.items[0].iconUrl").value(icon))
+        .andExpect(jsonPath("$.items[0].coverUrl").value(cover));
+    mvc.perform(get(g.path() + "/media/cover")).andExpect(status().isNotFound());
+
+    body.remove("providerKey");
+    body.remove("iconUrl");
+    body.put("coverUrl", cover + "?v=2");
+    send(admin(put(g.admin())), body)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value("ACTIVE"))
+        .andExpect(jsonPath("$.iconUrl").value(icon))
+        .andExpect(jsonPath("$.coverUrl").value(cover + "?v=2"));
+
+    body.put("iconUrl", "");
+    for (String url :
+        List.of(
+            "javascript:alert(1)",
+            "data:image/png;base64,abc",
+            "http://127.0.0.1/test",
+            "https://user:password@127.0.0.1/i.png",
+            "https://127.0.0.1/i.png#test",
+            "https://192.168.0.1/test",
+            "https://127.0.0.1/" + "a".repeat(2048))) {
+      body.put("coverUrl", url);
+      send(admin(put(g.admin())), body)
+          .andExpect(status().isBadRequest())
+          .andExpect(jsonPath("$.code").value("GAME_MEDIA_URL_INVALID"));
+    }
+    mvc.perform(get(g.path()))
+        .andExpect(jsonPath("$.iconUrl").value(icon))
+        .andExpect(jsonPath("$.coverUrl").value(cover + "?v=2"));
+    body.remove("coverUrl");
+    send(admin(put(g.admin())), body)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.iconUrl").doesNotExist())
+        .andExpect(jsonPath("$.coverUrl").value(cover + "?v=2"));
+    mvc.perform(admin(delete(g.admin() + "/media/cover").param("confirmed", "true")))
+        .andExpect(status().isNoContent());
+    mvc.perform(get(g.path())).andExpect(jsonPath("$.coverUrl").doesNotExist());
+  }
+
+  @Test
   void mediaAndRateLimits() throws Exception {
     var g = create(false);
     for (byte[] body : List.of("<svg/>".getBytes(UTF_8), new byte[2097153])) {
@@ -466,6 +527,26 @@ class GamePlatformTest {
         .andExpect(content().bytes(image.toByteArray()))
         .andExpect(header().string("Content-Security-Policy", "default-src 'none'"))
         .andExpect(header().string("X-Content-Type-Options", "nosniff"));
+    var body = config(g.slug, false);
+    body.remove("providerKey");
+    String upload = read(mvc.perform(get(g.path()))).get("iconUrl").asText();
+    body.put("iconUrl", upload);
+    send(admin(put(g.admin())), body)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.iconUrl").value(upload));
+    body.put("iconUrl", "https://127.0.0.1/icon.png");
+    send(admin(put(g.admin())), body)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.iconUrl").value(body.get("iconUrl")));
+    mvc.perform(get(g.path() + "/media/icon")).andExpect(status().isNotFound());
+    mvc.perform(
+            admin(
+                multipart(g.admin() + "/media/icon")
+                    .file("file", image.toByteArray())
+                    .param("confirmed", "true")))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.iconUrl").value(org.hamcrest.Matchers.startsWith(g.path() + "/media/icon?v=")));
+    mvc.perform(get(g.path() + "/media/icon")).andExpect(content().bytes(image.toByteArray()));
     db.update(
         "update rate_limit set hits=30 where bucket=?",
         "game:verify:id:" + Accounts.hash(g.platformId));

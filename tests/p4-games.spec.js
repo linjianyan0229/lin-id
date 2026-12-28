@@ -118,6 +118,101 @@ test('P4 · locale keys are symmetric', () => {
   expect(keys(zhCN)).toEqual(keys(enUS))
 })
 
+test('P4 · icon and cover accept independent links, file replacements and removal', async ({ browser }) => {
+  const game = await demo()
+  const page = await open(browser, admin)
+  const hub = await open(browser, player, 'en-US', 'dark')
+  const images = game.base.replace('http:', 'https:') + '/art/'
+  const icon = images + 'icon.png?size=64&v=2'
+  const cover = images + 'cover.png'
+  const dialog = page.locator('.game-dialog')
+  const iconInput = dialog.getByLabel('图标 URL')
+  const coverInput = dialog.getByLabel('封面 URL')
+  const button = (scope, name) => scope.getByRole('button', { name, exact: true })
+  const save = () => button(dialog, '保存更改').click()
+  try {
+    const png = await page.screenshot({ clip: { x: 0, y: 0, width: 64, height: 64 } })
+    for (const p of [page, hub]) {
+      await p.route(images + '**', (route) => {
+        expect(route.request().headers().referer).toBeUndefined()
+        return route.request().url().endsWith('broken')
+          ? route.fulfill({ status: 404 })
+          : route.fulfill({ contentType: 'image/png', body: png })
+      })
+    }
+    await page.goto('/admin/games')
+    await button(page, '接入游戏').click()
+    await dialog.getByLabel('中文名称', { exact: true }).fill('图片测试')
+    await dialog.getByLabel('英文名称', { exact: true }).fill('Image test')
+    await dialog.getByLabel('Slug', { exact: true }).fill(game.slug)
+    await iconInput.fill('javascript:alert(1)')
+    await save()
+    await expect(dialog.locator('.media-icon [role=alert]')).toBeVisible()
+    await iconInput.fill(icon)
+    await coverInput.fill(images + 'broken')
+    await expect(dialog.locator('.media-cover [role=status]')).toBeVisible()
+    await coverInput.fill(cover)
+    await expect(dialog.locator('.preview img')).toHaveCount(2)
+    await dialog.getByRole('tab', { name: '接入与安全' }).click()
+    await dialog.getByLabel(/launchUrl/).fill(game.base + '/game')
+    await dialog.getByLabel(/providerKey/).fill(game.key)
+    const created = page.waitForResponse(
+      (r) => r.url().endsWith(adminPath) && r.request().method() === 'POST',
+    )
+    await save()
+    const result = await (await created).json()
+    await game.start(result)
+    expect(result.game).toMatchObject({ iconUrl: icon, coverUrl: cover })
+    await button(dialog, '完成').click()
+    const path = adminPath + '/' + result.game.id
+    await secure(admin, 'post', path + '/verify', { confirmed: true })
+    await secure(admin, 'patch', path + '/status', { confirmed: true, status: 'ACTIVE' })
+    await hub.goto('/games')
+    const card = hub.locator('.game-card[href="/games/' + game.slug + '"]')
+    await expect(card.locator('.ly-app-icon img')).toHaveAttribute('src', icon)
+    await expect(card.locator('.game-cover img')).toHaveAttribute('src', cover)
+    await card.click()
+    await expect(hub.locator('.detail .game-cover img')).toHaveAttribute('src', cover)
+    await hub.route(cover, (route) => route.fulfill({ status: 404 }))
+    await hub.reload()
+    await expect(hub.locator('.detail .game-cover svg')).toBeVisible()
+    await hub.unroute(cover)
+
+    await page.reload()
+    const row = page.locator('.game-table tr').filter({ hasText: game.slug })
+    await button(row, '编辑配置').click()
+    await expect(iconInput).toHaveValue(icon)
+    await expect(coverInput).toHaveValue(cover)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect(dialog.locator('.media-cover')).toBeVisible()
+    expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+    await dialog.locator('.media-icon input[type=file]').setInputFiles({
+      name: 'icon.png',
+      mimeType: 'image/png',
+      buffer: png,
+    })
+    await expect(iconInput).toHaveValue('')
+    await expect(dialog.locator('.media-icon img')).toHaveAttribute('src', /^blob:/)
+    await save()
+    await expect(dialog).toHaveCount(0)
+    await expect(row.locator('img')).toHaveAttribute('src', /\/media\/icon\?v=/)
+    await button(row, '编辑配置').click()
+    await expect(iconInput).toHaveValue('')
+    await expect(coverInput).toHaveValue(cover)
+    await iconInput.fill(icon)
+    await button(dialog.locator('.media-cover'), '移除').click()
+    await save()
+    await expect(dialog).toHaveCount(0)
+    await expect(row.locator('img')).toHaveAttribute('src', icon)
+    await hub.reload()
+    await expect(hub.locator('.detail .game-cover svg')).toBeVisible()
+  } finally {
+    await page.context().close()
+    await hub.context().close()
+    await game.stop()
+  }
+})
+
 test('P4 · game confirmations name the action and reserve the permanent warning for deletion', async ({
   browser,
 }) => {

@@ -2,9 +2,9 @@
 
 林言 ID 支持邮箱注册与验证、登录与密码恢复、账户与会话管理、OIDC 应用授权和管理后台。前端使用 Vue 3 + Element Plus + JavaScript，后端使用 Java 17 + Spring Boot + Spring Authorization Server，数据存储使用 PostgreSQL + Flyway。
 
-**v0.3.0** 新增游戏中心和第三方浏览器游戏平台。管理员可录入、检测和发布游戏接入配置，游戏方可使用双向签名接入，用户可在平台内自动注册并直接游玩，支持全屏游戏窗口、游玩时长记录和中英文接入文档。
+**v0.3.1** 在「游戏管理 → 接入游戏 / 编辑配置 → 基础信息」中，图标和封面可分别上传文件或填写公开的 HTTPS 图片链接。支持预览、替换和移除，单独更换图片无需重新认证或上架。
 
-从 v0.2.2 升级前，请备份数据库、签名文件和 `ID_SETTINGS_KEY`，保留现有 `.env`、`server.env` 和证书。将 `.env` 中的 `LIN_ID_VERSION` 改为 `0.3.0`，执行 `docker compose pull` 和 `docker compose up -d`。首次启动会自动执行 [Flyway V7 迁移](docs/RUNBOOK.md#v7-游戏平台)，既有账号、应用和授权数据会保留。
+升级前请备份数据库、签名文件和 `ID_SETTINGS_KEY`，保留现有 `.env`、`server.env` 和证书。将 `.env` 中的 `LIN_ID_VERSION` 改为 `0.3.1`，执行 `docker compose pull` 和 `docker compose up -d`。从 v0.3.0 升级会自动执行 [Flyway V8 迁移](docs/RUNBOOK.md#v8-游戏图片链接)，保留已上传的图片。从 v0.2.2 升级还会先执行 [V7 游戏平台迁移](docs/RUNBOOK.md#游戏平台部署与排查)。
 
 从 v0.1.0 升级还会先执行 [V5 迁移](docs/RUNBOOK.md#v5-头像服务状态和公告)。使用外部网关时请同步调整上传限制。升级时无需重新初始化管理员或密钥。
 
@@ -54,7 +54,7 @@
     npm run e2e:services
     npm run test:e2e
 
-两个命令分别在终端运行。测试可重复执行，会重置独立测试库中的限流计数，测试数据保留以便检查；不要指向生产。测试用 Chrome，报告在 playwright-report，失败截图/trace 在 test-results。备份恢复演练使用 scripts/recovery-drill.js，前置工具与操作见运行手册。
+两个命令分别在终端运行。游戏回归会启动本地 Demo，运行 `npm run e2e:services` 前在该终端设置 `$env:ID_GAMES_ALLOW_LOCAL='true'`，仅限本地联调。测试可重复执行，会重置独立测试库中的限流计数，测试数据保留以便检查；不要指向生产。测试用 Chrome，报告在 playwright-report，失败截图/trace 在 test-results。备份恢复演练使用 scripts/recovery-drill.js，前置工具与操作见运行手册。
 
 ## 文档
 
@@ -70,9 +70,9 @@
 
 ```sh
 sha256sum --check --ignore-missing SHA256SUMS
-tar -xzf lin-id-deploy-0.3.0.tar.gz
-docker load -i lin-id-docker-0.3.0-linux-amd64.tar.gz
-printf 'ID_DOMAIN=id.example.com\nLIN_ID_VERSION=0.3.0\n' > .env
+tar -xzf lin-id-deploy-0.3.1.tar.gz
+docker load -i lin-id-docker-0.3.1-linux-amd64.tar.gz
+printf 'ID_DOMAIN=id.example.com\nLIN_ID_VERSION=0.3.1\n' > .env
 cp infra/server.env.example server.env
 chmod 600 server.env
 ```
@@ -88,9 +88,9 @@ docker compose ps
 curl -fsS https://id.example.com/actuator/health  # 改成实际域名
 ```
 
-两个容器共享网络，只有 Nginx 对外提供 80/443，Java 仅监听回环地址。源码构建时，先按上文生成 `dist/` 和 `server/target/linyan-id-0.3.0.jar`，再运行：
+两个容器共享网络，只有 Nginx 对外提供 80/443，Java 仅监听回环地址。源码构建时，先按上文生成 `dist/` 和 `server/target/linyan-id-0.3.1.jar`，再运行：
 
 ```sh
-docker build --target api -t ghcr.io/linjianyan0229/lin-id:0.3.0 .
-docker build --target web -t ghcr.io/linjianyan0229/lin-id-web:0.3.0 .
+docker build --target api -t ghcr.io/linjianyan0229/lin-id:0.3.1 .
+docker build --target web -t ghcr.io/linjianyan0229/lin-id-web:0.3.1 .
 ```

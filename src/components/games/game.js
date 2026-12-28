@@ -2,6 +2,17 @@ import { useI18n } from 'vue-i18n'
 import { useAuth } from '../../stores/auth'
 
 export const categories = ['RPG', 'SLG', 'ACTION', 'CASUAL', 'CARD', 'SANDBOX', 'OTHER']
+export function validMediaUrl(value) {
+  if (value.length > 2048 || !/^https:\/\/[^/?#@]+(?:[/?]|$)/i.test(value) || /[\s\\#]/.test(value))
+    return false
+  try {
+    const url = new URL(value)
+    return !!url.hostname && !url.username && !url.password && url.port !== '0'
+  } catch {
+    return false
+  }
+}
+
 export function useGame() {
   const { t, locale } = useI18n()
   const auth = useAuth()

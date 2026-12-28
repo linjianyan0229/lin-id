@@ -60,7 +60,8 @@ from game order by name_en,id
   private static final String SELECT =
       """
       select g.*, a.status binding_status,a.player_open_id,a.launch_count,a.total_play_seconds,
-      a.last_launched_at, icon.updated_at icon_time, cover.updated_at cover_time
+      a.last_launched_at, icon.updated_at icon_time, cover.updated_at cover_time,
+      icon.external_url icon_url, cover.external_url cover_url
       from game g left join player_game_account a on a.game_id=g.id and a.user_id=?
       left join game_media icon on icon.game_id=g.id and icon.kind='ICON'
       left join game_media cover on cover.game_id=g.id and cover.kind='COVER'
@@ -89,7 +90,9 @@ from game order by name_en,id
             "frame_status")) out.put(camel(field), r.getObject(field));
     for (String kind : List.of("icon", "cover")) {
       var time = r.getTimestamp(kind + "_time");
-      if (time != null)
+      var external = r.getString(kind + "_url");
+      if (external != null) out.put(kind + "Url", external);
+      else if (time != null)
         out.put(
             kind + "Url",
             "/api/v1/games/" + r.getString("slug") + "/media/" + kind + "?v=" + time.getTime());

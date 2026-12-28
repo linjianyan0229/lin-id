@@ -175,6 +175,8 @@ thresholds 为四档正值色阶下限。最大值不超过 4 或全空时返回
 | `POST` | `/games/{slug}/launch` | 已登录活跃用户 | 校验游戏为 `ACTIVE`（`MAINTENANCE` 返回 `409 GAME_MAINTENANCE`），按 `requireVerifiedEmail` 校验邮箱已验证，限流 `30次/分钟/用户`；创建/复用 `player_open_id`、写 `game_launch_log`、按 Mode A/B 生成启动地址 | `200 LaunchResponse` |
 | `POST` | `/games/{slug}/sessions/{launchId}/end` | 已登录活跃用户 | JSON `{ reason?: 'USER_EXIT' \| 'IFRAME_ERROR' \| 'WINDOW_CLOSED' }`；幂等结算 `ended_at` 与 `duration_seconds`（封顶 24 小时防异常值）并累加 `player_game_account.total_play_seconds` | `204` |
 
+游戏列表、最近游玩、详情和管理接口中的 `iconUrl`、`coverUrl` 可直接用作图片地址。上传文件返回带版本号的站内路径，外链返回原始 HTTPS 地址，未设置时省略字段。站内 `/media/{kind}` 只提供上传的图片，外链模式下返回 404。
+
 ### 游戏方服务端
 
 | 方法 | 路径（省略 `/api/v1`） | 输入 JSON | 行为与成功响应 |
@@ -201,4 +203,8 @@ thresholds 为四档正值色阶下限。最大值不超过 4 或全空时返回
 
 游戏专属头像地址为 GET /avatar/{playerOpenId}。两种模式默认都不共享邮箱。游戏方请求使用 Basic，或 X-Linyan-Game-Id 与 X-Linyan-Platform-Secret。每个游戏、每个 IP 独立限流，认证每分钟 30 次，核销、回执各 300 次。回执成功返回 200 和 ok=true。缓存只适用于公开媒体，管理员预览使用 no-store。
 
-管理写入必须传 confirmed=true，检测使用 JSON，媒体上传使用表单或查询参数，删除使用查询参数。创建、编辑字段包括 slug、nameZh、nameEn、summaryZh、summaryEn、category、sortOrder、featured、launchUrl、authEndpointUrl、authMode、providerKey、ticketParam、oidcClientId、shareEmail、requireVerifiedEmail、confirmExit、allowModals。轮换或接入变更后重新认证。错误码与修复建议见后台接入文档。
+管理写入必须传 confirmed=true，检测使用 JSON，媒体上传使用表单或查询参数，删除使用查询参数。创建、编辑字段包括 slug、nameZh、nameEn、summaryZh、summaryEn、category、sortOrder、featured、iconUrl、coverUrl、launchUrl、authEndpointUrl、authMode、providerKey、ticketParam、oidcClientId、shareEmail、requireVerifiedEmail、confirmExit、allowModals。轮换或接入变更后重新认证。错误码与修复建议见后台接入文档。
+
+创建和编辑时可在 JSON 中分别传入 `iconUrl`、`coverUrl`，例如 `{"iconUrl":"https://cdn.example.com/games/orbit.png","coverUrl":""}`。每项独立处理，省略或 `null` 保留原图，空字符串移除，传入链接替换原图。上传文件会覆盖对应链接。仅改图不影响上架或认证状态。
+
+链接须使用公网 HTTPS 地址，最长 2048 字符，可带查询参数，不接受账号、密码或片段。无效链接返回 `400 GAME_MEDIA_URL_INVALID`，本次游戏配置不会保存。平台校验地址，图片由浏览器直接加载，文件大小和尺寸限制仅适用于上传。

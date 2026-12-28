@@ -23,7 +23,19 @@ public class SafeExternalUrlValidator {
   }
 
   public URI validateUrl(String raw, boolean allowFragment) {
-    if (raw == null || raw.length() > 512) throw invalid();
+    return validateUrl(raw, allowFragment, 512);
+  }
+
+  void validateMediaUrl(String raw) {
+    try {
+      if (!"https".equalsIgnoreCase(validateUrl(raw, false, 2048).getScheme())) throw invalid();
+    } catch (ApiException e) {
+      throw new ApiException(400, "GAME_MEDIA_URL_INVALID");
+    }
+  }
+
+  private URI validateUrl(String raw, boolean allowFragment, int maxLength) {
+    if (raw == null || raw.length() > maxLength) throw invalid();
     try {
       URI uri = new URI(raw).parseServerAuthority();
       String host = uri.getHost();

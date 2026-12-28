@@ -15,7 +15,7 @@ watch(
 </script>
 <template>
   <span class="ly-app-icon" :style="{ width: size + 'px', height: size + 'px' }" aria-hidden="true">
-    <img v-if="src && !failed" :src="src" alt="" @error="failed = true" />
+    <img v-if="src && !failed" :src="src" alt="" referrerpolicy="no-referrer" @error="failed = true" />
     <span v-else>{{ Array.from(name)[0]?.toUpperCase() || 'L' }}</span>
   </span>
 </template>

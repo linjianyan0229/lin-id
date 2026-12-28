@@ -1,12 +1,13 @@
 <script setup>
-import { computed, onMounted, onBeforeUnmount, ref, reactive } from 'vue'
+import { computed, onMounted, ref, reactive } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { http } from '../../api/http'
-import { categories } from '../games/game'
+import { categories, validMediaUrl } from '../games/game'
 import { useTask } from '../../composables/useTask'
 import TaskNotice from '../common/TaskNotice.vue'
 import LSelect from '../common/LSelect.vue'
 import AdminGameCredentials from './AdminGameCredentials.vue'
+import AdminGameMedia from './AdminGameMedia.vue'
 const props = defineProps({ game: { type: Object, default: null }, credentials: Boolean })
 const emit = defineEmits(['closed', 'updated'])
 const { t } = useI18n()
@@ -32,8 +33,7 @@ const form = reactive({
 const title = computed(() =>
   secret.value || props.credentials ? label('credentials') : props.game ? label('edit') : label('create'),
 )
-const files = reactive({}),
-  preview = reactive({})
+const media = reactive({})
 let customSlug = !!props.game
 function suggest(value) {
   if (!customSlug)
@@ -53,27 +53,15 @@ async function load() {
 onMounted(() => {
   if (!ready.value) load()
 })
-function release(kind) {
-  if (preview[kind]) URL.revokeObjectURL(preview[kind])
-}
-function pick(kind, file) {
-  error.value = ''
-  if (file && file.size > (kind === 'icon' ? 262144 : 2097152)) {
-    error.value = 'GAME_' + kind.toUpperCase() + '_TOO_LARGE'
-    return
-  }
-  release(kind)
-  files[kind] = file
-  preview[kind] = file ? URL.createObjectURL(file) : ''
-}
-function image(kind) {
-  return kind in preview ? preview[kind] : form[kind + 'Url']
-}
-onBeforeUnmount(() => Object.keys(preview).forEach(release))
 async function save() {
   if (!form.nameZh?.trim() || !form.nameEn?.trim() || !/^[-_a-zA-Z0-9]{1,64}$/.test(form.slug || '')) {
     tab.value = 'basic'
     error.value = 'VALIDATION_ERROR'
+    return
+  }
+  if (Object.values(media).some((v) => typeof v === 'string' && v.trim() && !validMediaUrl(v.trim()))) {
+    tab.value = 'basic'
+    error.value = 'GAME_MEDIA_URL_INVALID'
     return
   }
   if (
@@ -87,6 +75,10 @@ async function save() {
   }
   const saved = await run(async () => {
     const body = { ...form, confirmed: true }
+    for (const kind of ['icon', 'cover']) {
+      const value = media[kind]
+      body[kind + 'Url'] = typeof value === 'string' ? value.trim() : undefined
+    }
     const url = '/admin/games'
     if (form.id) Object.assign(form, (await http.put(url + '/' + form.id, body)).data)
     else {
@@ -96,16 +88,16 @@ async function save() {
     }
     form.providerKey = ''
     emit('updated')
-    for (const [kind, file] of Object.entries(files)) {
+    for (const [kind, file] of Object.entries(media)) {
+      if (!(file instanceof File)) continue
       const path = url + '/' + form.id + '/media/' + kind + '?confirmed=true'
-      if (file) {
-        const data = new FormData()
-        data.append('file', file)
-        await http.post(path, data)
-      } else if (form[kind + 'Url']) await http.delete(path)
+      const data = new FormData()
+      data.append('file', file)
+      await http.post(path, data)
     }
     return true
   })
+  if (error.value === 'GAME_MEDIA_URL_INVALID') tab.value = 'basic'
   if (saved) {
     emit('updated')
     if (!secret.value) open.value = false
@@ -167,24 +159,16 @@ async function save() {
           <label
             >{{ label('featured') }}<el-switch v-model="form.featured" :aria-label="label('featured')"
           /></label>
-          <div v-for="kind in ['icon', 'cover']" :key="kind" class="media">
-            <strong>{{ label(kind) }}</strong>
-            <img v-if="image(kind)" :src="image(kind)" :alt="label(kind)" />
-            <div class="game-row">
-              <el-upload
-                action="#"
-                accept="image/png,image/jpeg,image/webp"
-                :auto-upload="false"
-                :show-file-list="false"
-                :on-change="(file) => pick(kind, file.raw)"
-              >
-                <el-button>{{ label('choose') }}</el-button>
-              </el-upload>
-              <el-button v-if="image(kind)" link type="danger" @click="pick(kind, null)">{{
-                label('remove')
-              }}</el-button>
-            </div>
-          </div>
+          <AdminGameMedia
+            v-for="kind in ['icon', 'cover']"
+            :key="kind"
+            v-model="media[kind]"
+            :kind="kind"
+            :src="form[kind + 'Url']"
+            :disabled="busy"
+            @error="error = $event"
+          />
+          <small class="wide muted">{{ label('mediaHint') }}</small>
         </div>
       </el-tab-pane>
       <el-tab-pane name="security" :label="label('security')">
@@ -266,13 +250,6 @@ async function save() {
 }
 .game-dialog .fields .wide {
   grid-column: 1/-1;
-}
-.game-dialog .media img {
-  width: 100%;
-  height: 82px;
-  object-fit: contain;
-  background: var(--ly-bg-subtle);
-  border-radius: var(--ly-radius-md);
 }
 .game-dialog .footer {
   justify-content: flex-end;
